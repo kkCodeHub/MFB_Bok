@@ -93,6 +93,32 @@ public class SSOutpaymentRowTableModel extends SSTableModel<SSOutpaymentRow> {
     };
 
     /**
+     * Supplier invoice column for debt refund mode (negative saldo)
+     */
+    public static SSTableColumn<SSOutpaymentRow> COLUMN_SUPPLIERINVOICE_DEBTREFUND = new SSTableColumn<>(
+            SSBundle.getBundle().getString("outpaymentrowtable.column.1")) {
+        @Override
+        public Object getValue(SSOutpaymentRow iObject) {
+            return iObject.getSupplierInvoice(Repositories.supplierInvoices().findAll());
+        }
+
+        @Override
+        public void setValue(SSOutpaymentRow iObject, Object iValue) {
+            iObject.setSupplierInvoiceForDebtRefund((SSSupplierInvoice) iValue);
+        }
+
+        @Override
+        public Class getColumnClass() {
+            return SSSupplierInvoice.class;
+        }
+
+        @Override
+        public int getDefaultWidth() {
+            return 80;
+        }
+    };
+
+    /**
      * Currency column
      */
     public static SSTableColumn<SSOutpaymentRow> COLUMN_CURRENCY = new SSTableColumn<>(
@@ -177,6 +203,36 @@ public class SSOutpaymentRowTableModel extends SSTableModel<SSOutpaymentRow> {
         @Override
         public void setValue(SSOutpaymentRow iOutpaymentRow, Object iValue) {
             // Fakturabelopp följer leverantörsfakturans saldo och sätts via fakturaval.
+        }
+
+        @Override
+        public Class getColumnClass() {
+            return BigDecimal.class;
+        }
+
+        @Override
+        public int getDefaultWidth() {
+            return 130;
+        }
+    };
+
+    /**
+     * Value column for debt refund mode (negative saldo)
+     */
+    public static SSTableColumn<SSOutpaymentRow> COLUMN_VALUE_DEBTREFUND = new SSTableColumn<>(
+            SSBundle.getBundle().getString("outpaymentrowtable.column.4")) {
+        @Override
+        public Object getValue(SSOutpaymentRow iObject) {
+            SSSupplierInvoice iInvoice = iObject.getSupplierInvoice(Repositories.supplierInvoices().findAll());
+            if (iInvoice == null) {
+                return iObject.getValue();
+            }
+            return SSOutpaymentMath.getInpaymentAmountForInvoice(iInvoice);
+        }
+
+        @Override
+        public void setValue(SSOutpaymentRow iOutpaymentRow, Object iValue) {
+            // Följer leverantörsfakturans negativa saldo och sätts via fakturaval.
         }
 
         @Override

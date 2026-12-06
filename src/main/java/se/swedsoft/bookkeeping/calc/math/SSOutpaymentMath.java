@@ -122,6 +122,26 @@ public class SSOutpaymentMath {
     }
 
     /**
+     * Resolve default inpayment (debt refund) amount from a supplier invoice
+     * with negative saldo, i.e. the supplier owes the company money. Positive
+     * or zero saldo is clamped to zero, mirroring
+     * {@link #getOutpaymentAmountForInvoice(SSSupplierInvoice)}.
+     *
+     * @param iInvoice the supplier invoice
+     * @return the negative saldo as default inpayment amount, or 0.00
+     */
+    public static BigDecimal getInpaymentAmountForInvoice(SSSupplierInvoice iInvoice) {
+        if (iInvoice == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        BigDecimal iSaldo = SSSupplierInvoiceMath.getSaldo(iInvoice);
+        if (iSaldo.signum() >= 0) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        return iSaldo;
+    }
+
+    /**
      * Get total remaining saldo after payment across all outpayment rows.
      *
      * @param iOutpayment the outpayment

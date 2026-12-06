@@ -2227,6 +2227,76 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                     });
     }
 
+    /**
+     * Extracts the numeric journal number from a stored journal number string such as "FA12".
+     *
+     * @param pJournalNumbers the stored journal numbers, may be null
+     * @return the first number found, or null if none
+     */
+    public static Integer parseCustomerJournalNumber(String pJournalNumbers) {
+        if (pJournalNumbers == null) {
+            return null;
+        }
+        java.util.regex.Matcher iMatcher = java.util.regex.Pattern.compile("\\d+").matcher(pJournalNumbers);
+        return iMatcher.find() ? Integer.valueOf(iMatcher.group()) : null;
+    }
+
+    static List<SSInvoice> filterInvoicesByJournalNumber(List<SSInvoice> pInvoices,
+                                                         List<SSCreditInvoice> pCreditInvoices,
+                                                         Integer pJournalNumber) {
+        List<SSInvoice> iResult = new LinkedList<>();
+        if (pJournalNumber == null) {
+            return iResult;
+        }
+        List<SSInvoice> iAll = new LinkedList<>();
+        if (pInvoices != null) {
+            iAll.addAll(pInvoices);
+        }
+        if (pCreditInvoices != null) {
+            iAll.addAll(pCreditInvoices);
+        }
+        for (SSInvoice iInvoice : iAll) {
+            if (pJournalNumber.equals(parseCustomerJournalNumber(iInvoice.getJournalNumbers()))) {
+                iResult.add(iInvoice);
+            }
+        }
+        return iResult;
+    }
+
+    static LocalDate resolveJournalReprintDate(List<SSInvoice> pInvoices) {
+        LocalDate iLatest = null;
+        for (SSInvoice iInvoice : pInvoices) {
+            LocalDate iDate = iInvoice.getLocalDate();
+            if (iDate != null && (iLatest == null || iDate.isAfter(iLatest))) {
+                iLatest = iDate;
+            }
+        }
+        return iLatest;
+    }
+
+    /**
+     * Shows the customer invoice journal report again for an already registered journal.
+     * Only the invoice pages are shown; no voucher is created and no data is modified.
+     *
+     * @param iMainFrame    the main frame
+     * @param pJournalNumber the registered journal number
+     */
+    public static void reprintCustomerInvoiceJournal(final SSMainFrame iMainFrame, final Integer pJournalNumber) {
+        final List<SSInvoice> iInvoices = filterInvoicesByJournalNumber(
+                se.swedsoft.bookkeeping.data.system.SSSalesContext.getInvoices(),
+                se.swedsoft.bookkeeping.data.system.SSSalesContext.getCreditInvoices(),
+                pJournalNumber);
+
+        if (iInvoices.isEmpty()) {
+            new SSInformationDialog(iMainFrame, "invoicejournal.dialog.reprint.norows");
+            return;
+        }
+        final LocalDate iDate = resolveJournalReprintDate(iInvoices);
+
+        SSProgressDialog.runProgress(iMainFrame,
+                () -> new SSInvoicejournalPrinter(iInvoices, pJournalNumber, iDate, true).preview(iMainFrame));
+    }
+
     static List<SSInvoice> filterInvoicesForCombinedJournal(List<SSInvoice> pInvoices,
                                                             List<SSCreditInvoice> pCreditInvoices,
                                                             LocalDate pFrom,
@@ -2272,6 +2342,98 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
             return false;
         }
         return true;
+    }
+
+    static List<SSInpayment> filterInpaymentsByJournalNumber(List<SSInpayment> pInpayments,
+                                                             Integer pJournalNumber) {
+        List<SSInpayment> iResult = new LinkedList<>();
+        if (pJournalNumber == null || pInpayments == null) {
+            return iResult;
+        }
+        for (SSInpayment iInpayment : pInpayments) {
+            if (pJournalNumber.equals(parseCustomerJournalNumber(iInpayment.getJournalNumbers()))) {
+                iResult.add(iInpayment);
+            }
+        }
+        return iResult;
+    }
+
+    static LocalDate resolveInpaymentJournalReprintDate(List<SSInpayment> pInpayments) {
+        LocalDate iLatest = null;
+        for (SSInpayment iInpayment : pInpayments) {
+            LocalDate iDate = iInpayment.getLocalDate();
+            if (iDate != null && (iLatest == null || iDate.isAfter(iLatest))) {
+                iLatest = iDate;
+            }
+        }
+        return iLatest;
+    }
+
+    /**
+     * Shows the inpayment journal report again for an already registered journal.
+     * No voucher is created and no data is modified.
+     *
+     * @param iMainFrame     the main frame
+     * @param pJournalNumber the registered journal number
+     */
+    public static void reprintInpaymentJournal(final SSMainFrame iMainFrame, final Integer pJournalNumber) {
+        final List<SSInpayment> iInpayments = filterInpaymentsByJournalNumber(
+                Repositories.inpayments().findAll(), pJournalNumber);
+
+        if (iInpayments.isEmpty()) {
+            new SSInformationDialog(iMainFrame, "inpaymentjournal.dialog.reprint.norows");
+            return;
+        }
+        final LocalDate iDate = resolveInpaymentJournalReprintDate(iInpayments);
+
+        SSProgressDialog.runProgress(iMainFrame,
+                () -> new SSInpaymentjournalPrinter(iInpayments, pJournalNumber, iDate, true).preview(iMainFrame));
+    }
+
+    static List<SSOutpayment> filterOutpaymentsByJournalNumber(List<SSOutpayment> pOutpayments,
+                                                               Integer pJournalNumber) {
+        List<SSOutpayment> iResult = new LinkedList<>();
+        if (pJournalNumber == null || pOutpayments == null) {
+            return iResult;
+        }
+        for (SSOutpayment iOutpayment : pOutpayments) {
+            if (pJournalNumber.equals(parseCustomerJournalNumber(iOutpayment.getJournalNumbers()))) {
+                iResult.add(iOutpayment);
+            }
+        }
+        return iResult;
+    }
+
+    static LocalDate resolveOutpaymentJournalReprintDate(List<SSOutpayment> pOutpayments) {
+        LocalDate iLatest = null;
+        for (SSOutpayment iOutpayment : pOutpayments) {
+            LocalDate iDate = iOutpayment.getLocalDate();
+            if (iDate != null && (iLatest == null || iDate.isAfter(iLatest))) {
+                iLatest = iDate;
+            }
+        }
+        return iLatest;
+    }
+
+    /**
+     * Shows the outpayment journal report again for an already registered journal.
+     * No voucher is created and no data is modified.
+     *
+     * @param iMainFrame     the main frame
+     * @param pJournalNumber the registered journal number
+     */
+    public static void reprintOutpaymentJournal(final SSMainFrame iMainFrame, final Integer pJournalNumber) {
+        final List<SSOutpayment> iOutpayments = filterOutpaymentsByJournalNumber(
+                Repositories.outpayments().findAll(), pJournalNumber);
+
+        if (iOutpayments.isEmpty()) {
+            new SSInformationDialog(iMainFrame, "outpaymentjournal.dialog.reprint.norows");
+            return;
+        }
+        final LocalDate iDate = resolveOutpaymentJournalReprintDate(iOutpayments);
+
+        SSProgressDialog.runProgress(iMainFrame,
+                () -> new SSOutpaymentjournalPrinter(iOutpayments, pJournalNumber, iDate, true).preview(iMainFrame));
     }
 
     static String buildInpaymentJournalVoucherDescription(Integer pJournalNumber, Collection<Integer> pInvoiceNumbers) {
@@ -2660,6 +2822,62 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                       iPrinter.preview(iMainFrame, iCloseListener, iOnOutputAction);
                    });
+    }
+
+    static List<SSSupplierInvoice> filterSupplierInvoicesByJournalNumber(List<SSSupplierInvoice> pInvoices,
+            List<SSSupplierCreditInvoice> pCreditInvoices, Integer pJournalNumber) {
+        List<SSSupplierInvoice> iResult = new LinkedList<>();
+        if (pJournalNumber == null) {
+            return iResult;
+        }
+        List<SSSupplierInvoice> iAll = new LinkedList<>();
+        if (pInvoices != null) {
+            iAll.addAll(pInvoices);
+        }
+        if (pCreditInvoices != null) {
+            iAll.addAll(pCreditInvoices);
+        }
+        for (SSSupplierInvoice iInvoice : iAll) {
+            if (pJournalNumber.equals(parseCustomerJournalNumber(iInvoice.getJournalNumbers()))) {
+                iResult.add(iInvoice);
+            }
+        }
+        return iResult;
+    }
+
+    static LocalDate resolveSupplierJournalReprintDate(List<SSSupplierInvoice> pInvoices) {
+        LocalDate iLatest = null;
+        for (SSSupplierInvoice iInvoice : pInvoices) {
+            LocalDate iDate = iInvoice.getLocalDate();
+            if (iDate != null && (iLatest == null || iDate.isAfter(iLatest))) {
+                iLatest = iDate;
+            }
+        }
+        return iLatest;
+    }
+
+    /**
+     * Shows the supplier invoice journal report again for an already registered journal.
+     * Only the invoice pages are shown; no voucher is created and no data is modified.
+     *
+     * @param iMainFrame     the main frame
+     * @param pJournalNumber the registered journal number
+     */
+    public static void reprintSupplierInvoiceJournal(final SSMainFrame iMainFrame, final Integer pJournalNumber) {
+        final List<SSSupplierInvoice> iInvoices = filterSupplierInvoicesByJournalNumber(
+                Repositories.supplierInvoices().findAll(),
+                Repositories.supplierCreditInvoices().findAll(),
+                pJournalNumber);
+
+        if (iInvoices.isEmpty()) {
+            new SSInformationDialog(iMainFrame, "supplierinvoicejournal.dialog.reprint.norows");
+            return;
+        }
+        final LocalDate iDate = resolveSupplierJournalReprintDate(iInvoices);
+
+        SSProgressDialog.runProgress(iMainFrame,
+                () -> new SSSupplierInvoicejournalPrinter(iInvoices, pJournalNumber, iDate, true)
+                        .preview(iMainFrame));
     }
 
     private static List<SSSupplierInvoice> filterSupplierInvoicesForCombinedJournal(

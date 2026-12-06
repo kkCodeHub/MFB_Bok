@@ -59,9 +59,25 @@ public class SSOutpaymentDialog {
      * @param pModel
      */
     public static void newDialog(final SSMainFrame iMainFrame, final AbstractTableModel pModel) {
+        newDialog(iMainFrame, pModel, false);
+    }
+
+    /**
+     * Opens a dialog for a new inpayment of a supplier debt, i.e. a supplier invoice with negative saldo.
+     *
+     * @param iMainFrame the main frame
+     * @param pModel     the table model to refresh
+     */
+    public static void newDebtRefundDialog(final SSMainFrame iMainFrame, final AbstractTableModel pModel) {
+        newDialog(iMainFrame, pModel, true);
+    }
+
+    private static void newDialog(final SSMainFrame iMainFrame, final AbstractTableModel pModel,
+                                  final boolean pDebtRefund) {
         final SSDialog iDialog = new SSDialog(iMainFrame,
-                SSBundle.getBundle().getString("outpaymentframe.new.title"));
-        final SSOutpaymentPanel iPanel = new SSOutpaymentPanel(iDialog);
+                SSBundle.getBundle().getString(pDebtRefund ? "outpaymentframe.refund.title"
+                        : "outpaymentframe.new.title"));
+        final SSOutpaymentPanel iPanel = new SSOutpaymentPanel(iDialog, pDebtRefund);
         iPanel.setAutoUpdateDescriptionFromInvoice(true);
 
         SSOutpayment iOutpayment = new SSOutpayment();

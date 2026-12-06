@@ -72,6 +72,7 @@ public class SSOutpaymentPanel {
     private boolean iVoucherGenerated;
     private boolean iReadOnlyMode;
     private boolean iAutoUpdateDescriptionFromInvoice;
+    private final boolean iDebtRefundMode;
     protected JTabbedPane iTabbedPane;
     private ChangeListener iTabbedPaneChangeListener;
 
@@ -80,19 +81,33 @@ public class SSOutpaymentPanel {
      * @param iDialog
      */
     public SSOutpaymentPanel(SSDialog iDialog) {
+        this(iDialog, false);
+    }
+
+    /**
+     * Creates the panel.
+     *
+     * @param iDialog         the owning dialog
+     * @param pDebtRefundMode true to create an inpayment against supplier invoices with negative saldo
+     */
+    public SSOutpaymentPanel(SSDialog iDialog, boolean pDebtRefundMode) {
+        iDebtRefundMode = pDebtRefundMode;
         iModel = new SSOutpaymentRowTableModel();
-        iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_SUPPLIERINVOICE, true);
+        iModel.addColumn(pDebtRefundMode ? SSOutpaymentRowTableModel.COLUMN_SUPPLIERINVOICE_DEBTREFUND
+                : SSOutpaymentRowTableModel.COLUMN_SUPPLIERINVOICE, true);
         iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_CURRENCY);
         iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_INVOICE_CURRENCYRATE);
-        iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_VALUE);
+        iModel.addColumn(pDebtRefundMode ? SSOutpaymentRowTableModel.COLUMN_VALUE_DEBTREFUND
+                : SSOutpaymentRowTableModel.COLUMN_VALUE);
         iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_CURRENCYRATE, true);
         iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_PAYED, true);
         iModel.addColumn(SSOutpaymentRowTableModel.COLUMN_CURRENCYRATEDIFFERENCE);
         iModel.setupTable(iTable);
 
         iTable.setDefaultEditor(SSSupplierInvoice.class,
-                new SSSupplierInvoiceCellEditor(
-                SSSupplierInvoiceMath.getInvoicesWithPositiveSaldo()));
+                new SSSupplierInvoiceCellEditor(pDebtRefundMode
+                        ? SSSupplierInvoiceMath.getNegativeSaldoInvoices()
+                        : SSSupplierInvoiceMath.getInvoicesWithPositiveSaldo()));
 
         iTable.setColorReadOnly(true);
         iTable.setSingleSelect();
@@ -443,7 +458,8 @@ public class SSOutpaymentPanel {
         if (!iAutoUpdateDescriptionFromInvoice || iOutpayment == null) {
             return;
         }
-        iText.setText(iOutpayment.getDefaultDescription().orElse(""));
+        iText.setText((iDebtRefundMode ? iOutpayment.getDebtRefundDescription()
+                : iOutpayment.getDefaultDescription()).orElse(""));
     }
 
     /**

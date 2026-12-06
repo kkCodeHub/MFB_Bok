@@ -226,6 +226,18 @@ public class SSSupplierCreditInvoiceFrame extends SSDefaultTableFrame {
 
                     });
 
+        iTable.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+        });
+
         iSearchPanel = new SSSupplierCreditInvoiceSearchPanel(iModel);
         JPanel iMainPanel = new JPanel();
 
@@ -235,6 +247,39 @@ public class SSSupplierCreditInvoiceFrame extends SSDefaultTableFrame {
         iMainPanel.setBorder(BorderFactory.createEmptyBorder(2, 2, 4, 2));
 
         return iMainPanel;
+    }
+
+    private void handleJournalPopup(java.awt.event.MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        int iRow = iTable.rowAtPoint(e.getPoint());
+        int iColumn = iTable.columnAtPoint(e.getPoint());
+
+        if (iRow < 0 || iColumn < 0) {
+            return;
+        }
+        String iJournalColumnName = SSSupplierCreditinvoiceTableModel.COLUMN_JOURNALNR.getName();
+
+        if (!iJournalColumnName.equals(iTable.getColumnName(iColumn))) {
+            return;
+        }
+        iTable.setRowSelectionInterval(iRow, iRow);
+
+        SSSupplierCreditInvoice iSelected = iModel.getSelectedRow(iTable);
+        Integer iJournalNumber = iSelected == null
+                ? null
+                : SSReportFactory.parseCustomerJournalNumber(iSelected.getJournalNumbers());
+
+        if (iJournalNumber == null) {
+            return;
+        }
+        SSQueryDialog iDialog = new SSQueryDialog(getMainFrame(), SSBundle.getBundle(),
+                "supplierinvoicejournal.dialog.recreate", iJournalNumber);
+
+        if (iDialog.getResponce() == JOptionPane.YES_OPTION) {
+            SSReportFactory.reprintSupplierInvoiceJournal(getMainFrame(), iJournalNumber);
+        }
     }
 
     /**

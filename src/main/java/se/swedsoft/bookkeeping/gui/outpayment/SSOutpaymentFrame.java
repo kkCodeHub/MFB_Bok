@@ -90,6 +90,13 @@ public class SSOutpaymentFrame extends SSDefaultTableFrame {
 
         toolBar.add(iButton);
 
+        // New debt refund (inpayment of negative supplier invoice saldo)
+        // ***************************
+        iButton = new SSButton("ICON_COINS24", "outpaymentframe.refundbutton",
+                e -> SSOutpaymentDialog.newDebtRefundDialog(getMainFrame(), iModel));
+
+        toolBar.add(iButton);
+
         // Edit
         // ***************************
         iButton = new SSButton("ICON_EDITITEM", "outpaymentframe.editbutton",
@@ -139,6 +146,39 @@ public class SSOutpaymentFrame extends SSDefaultTableFrame {
         return toolBar;
     }
 
+    private void handleJournalPopup(java.awt.event.MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        int iRow = iTable.rowAtPoint(e.getPoint());
+        int iColumn = iTable.columnAtPoint(e.getPoint());
+
+        if (iRow < 0 || iColumn < 0) {
+            return;
+        }
+        String iJournalColumnName = SSBundle.getBundle().getString("outpaymenttable.column.5");
+
+        if (!iJournalColumnName.equals(iTable.getColumnName(iColumn))) {
+            return;
+        }
+        iTable.setRowSelectionInterval(iRow, iRow);
+
+        SSOutpayment iSelected = iModel.getSelectedRow(iTable);
+        Integer iJournalNumber = iSelected == null
+                ? null
+                : SSReportFactory.parseCustomerJournalNumber(iSelected.getJournalNumbers());
+
+        if (iJournalNumber == null) {
+            return;
+        }
+        SSQueryDialog iDialog = new SSQueryDialog(getMainFrame(), SSBundle.getBundle(),
+                "outpaymentjournal.dialog.recreate", iJournalNumber);
+
+        if (iDialog.getResponce() == JOptionPane.YES_OPTION) {
+            SSReportFactory.reprintOutpaymentJournal(getMainFrame(), iJournalNumber);
+        }
+    }
+
     /**
      * This method should return the main content for the frame.
      * Such as an object table.
@@ -159,6 +199,17 @@ public class SSOutpaymentFrame extends SSDefaultTableFrame {
         iModel.setupTable(iTable);
         SSOutpaymentTableModel.setupStatusTable(iTable);
 
+        iTable.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+        });
         iTable.addDblClickListener(
                 e -> {
 

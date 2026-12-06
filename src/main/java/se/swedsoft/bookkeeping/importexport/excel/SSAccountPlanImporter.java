@@ -114,7 +114,7 @@ public class SSAccountPlanImporter {
         baseName = baseName.substring(startIndex);
 
         if (!baseName.equals(accountPlan.getName())) {
-            throw new SSImportException(BUNDLE, "importaccountplan.fileempty");
+            throw new SSImportException(BUNDLE, "importaccountplan.namemismatch", baseName, accountPlan.getName());
         }
     }
 

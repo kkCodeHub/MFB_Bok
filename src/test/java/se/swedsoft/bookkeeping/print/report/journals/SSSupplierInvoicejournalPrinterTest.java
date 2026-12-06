@@ -11,6 +11,7 @@ import se.swedsoft.bookkeeping.data.SSSupplierCreditInvoice;
 import se.swedsoft.bookkeeping.data.SSSupplierInvoice;
 import se.swedsoft.bookkeeping.data.SSSupplierInvoiceRow;
 import se.swedsoft.bookkeeping.data.SSVoucher;
+import se.swedsoft.bookkeeping.data.SSVoucherRow;
 import se.swedsoft.bookkeeping.data.system.SSAccountingContext;
 import se.swedsoft.bookkeeping.gui.util.model.SSDefaultTableModel;
 import se.swedsoft.bookkeeping.print.util.SSDefaultJasperDataSource;
@@ -82,6 +83,28 @@ class SSSupplierInvoicejournalPrinterTest {
                 "2440|1250|-|true",
                 "2641|-|250|true",
                 "4010|-|1000|true");
+    }
+
+    @Test
+    void regenerateModeIgnoresStoredVoucherRows() throws Exception {
+        SSSupplierInvoice invoice = supplierInvoice();
+        invoice.setCancelled(false);
+        SSVoucher stored = new SSVoucher(11, true);
+        stored.addVoucherRow(new SSVoucherRow(account(3740, "Oresutjamning"),
+                new BigDecimal("7"), null));
+        invoice.setVoucher(stored);
+
+        SSDefaultTableModel<?> stateModel = new TestSupplierInvoicejournalPrinter(
+                new ArrayList<>(List.of(invoice)), false).exposeModel();
+        SSDefaultTableModel<?> regeneratedModel = new TestSupplierInvoicejournalPrinter(
+                new ArrayList<>(List.of(invoice)), true).exposeModel();
+
+        assertThat(rowSummaries(rows((SSDefaultJasperDataSource) stateModel.getValueAt(0, 10))))
+                .anyMatch(row -> row.startsWith("3740|"))
+                .noneMatch(row -> row.startsWith("4010|"));
+        assertThat(rowSummaries(rows((SSDefaultJasperDataSource) regeneratedModel.getValueAt(0, 10))))
+                .anyMatch(row -> row.startsWith("4010|"))
+                .noneMatch(row -> row.startsWith("3740|"));
     }
 
     private static List<JournalRow> rows(SSDefaultJasperDataSource dataSource) throws Exception {
@@ -169,6 +192,10 @@ class SSSupplierInvoicejournalPrinterTest {
     private record JournalRow(Integer account, BigDecimal debet, BigDecimal credet, Boolean cancelled) {}
 
     private static class TestSupplierInvoicejournalPrinter extends SSSupplierInvoicejournalPrinter {
+        private TestSupplierInvoicejournalPrinter(List<SSSupplierInvoice> invoices, boolean regenerate) {
+            super(invoices, 1, LocalDate.of(2025, 1, 31), regenerate);
+        }
+
         private TestSupplierInvoicejournalPrinter(List<SSSupplierInvoice> invoices) {
             super(invoices, 1, LocalDate.of(2025, 1, 31));
         }

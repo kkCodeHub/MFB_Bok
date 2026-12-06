@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import se.swedsoft.bookkeeping.calc.math.SSOutpaymentMath;
 import se.swedsoft.bookkeeping.calc.math.SSSupplierInvoiceMath;
+import se.swedsoft.bookkeeping.data.SSAccount;
 import se.swedsoft.bookkeeping.data.SSNewAccountingYear;
 import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.SSOutpayment;
@@ -26,6 +27,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -51,6 +53,8 @@ class SSOutpaymentParityRegressionTest {
         SSNewAccountingYear year = new SSNewAccountingYear();
         year.setLocalFrom(LocalDate.of(2025, 1, 1));
         year.setLocalTo(LocalDate.of(2025, 12, 31));
+        year.getAccountPlan().addAccount(new SSAccount(SSDefaultAccount.SupplierDebt.getDefaultAccountNumber()));
+        year.getAccountPlan().addAccount(new SSAccount(SSDefaultAccount.OutPayment.getDefaultAccountNumber()));
         SSCompanyYearContext.addAccountingYear(year);
         SSDB.getInstance().setCurrentYear(year);
 
@@ -181,6 +185,77 @@ class SSOutpaymentParityRegressionTest {
         assertThat(voucher.getRows())
                 .noneMatch(voucherRow -> Objects.equals(voucherRow.getAccountNr(), currencyProfitAccount)
                         || Objects.equals(voucherRow.getAccountNr(), currencyLossAccount));
+    }
+
+    @Test
+    void negativeSaldoInvoicesFilterExcludesPositiveZeroAndCancelled() {
+        SSSupplierInvoice negative = supplierInvoice(801, "10.00");
+        SSSupplierInvoice positive = supplierInvoice(802, "10.00");
+        SSSupplierInvoice zero = supplierInvoice(803, "10.00");
+        SSSupplierInvoice cancelled = supplierInvoice(804, "10.00");
+        cancelled.setCancelled(true);
+        SSSupplierInvoiceMath.iSaldoMap = new HashMap<>();
+        SSSupplierInvoiceMath.iSaldoMap.put(801, new BigDecimal("-50.00"));
+        SSSupplierInvoiceMath.iSaldoMap.put(802, new BigDecimal("50.00"));
+        SSSupplierInvoiceMath.iSaldoMap.put(803, BigDecimal.ZERO);
+        SSSupplierInvoiceMath.iSaldoMap.put(804, new BigDecimal("-50.00"));
+
+        assertThat(SSSupplierInvoiceMath.getNegativeSaldoInvoices(List.of(negative, positive, zero, cancelled)))
+                .containsExactly(negative);
+    }
+
+    @Test
+    void inpaymentAmountIsNegativeSaldoOrZero() {
+        SSSupplierInvoice negative = supplierInvoice(811, "-75.50");
+        SSSupplierInvoice positive = supplierInvoice(812, "75.50");
+        SSSupplierInvoiceMath.iSaldoMap = new HashMap<>();
+        SSSupplierInvoiceMath.iSaldoMap.put(811, new BigDecimal("-75.50"));
+        SSSupplierInvoiceMath.iSaldoMap.put(812, new BigDecimal("75.50"));
+
+        assertThat(SSOutpaymentMath.getInpaymentAmountForInvoice(negative)).isEqualByComparingTo("-75.50");
+        assertThat(SSOutpaymentMath.getInpaymentAmountForInvoice(positive)).isEqualByComparingTo("0.00");
+        assertThat(SSOutpaymentMath.getInpaymentAmountForInvoice(null)).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void debtRefundRowUsesNegativeSaldoAndDescription() {
+        SSSupplierInvoice invoice = supplierInvoice(821, "-40.00");
+        SSSupplierInvoiceMath.iSaldoMap = new HashMap<>();
+        SSSupplierInvoiceMath.iSaldoMap.put(821, new BigDecimal("-40.00"));
+
+        SSOutpayment outpayment = new SSOutpayment();
+        SSOutpaymentRow row = new SSOutpaymentRow();
+        row.setSupplierInvoiceForDebtRefund(invoice);
+        outpayment.getRows().add(row);
+
+        assertThat(row.getValue()).isEqualByComparingTo("-40.00");
+        assertThat(SSOutpaymentMath.getCurrencyRateDifference(row).orElseThrow()).isEqualByComparingTo("0.00");
+        assertThat(outpayment.getDebtRefundDescription()).contains("Inbetalning skuld leverantörsfaktura 821");
+    }
+
+    @Test
+    void debtRefundVoucherHasSwappedDebetAndCredit() {
+        SSOutpayment outpayment = new SSOutpayment();
+        outpayment.setNumber(930);
+        SSOutpaymentRow row = new SSOutpaymentRow();
+        row.setInvoiceNr(93001);
+        row.setValue(new BigDecimal("-100.00"));
+        outpayment.getRows().add(row);
+
+        int debtAccount = SSDefaultAccount.SupplierDebt.getDefaultAccountNumber();
+        int payAccount = SSDefaultAccount.OutPayment.getDefaultAccountNumber();
+
+        SSVoucher voucher = outpayment.generateVoucher();
+
+        assertThat(voucher.getDescription()).contains("inbetalning");
+        assertThat(voucher.getRows()).anySatisfy(r -> {
+            assertThat(r.getAccountNr()).isEqualTo(debtAccount);
+            assertThat(r.getCredit()).isEqualByComparingTo("100.00");
+        });
+        assertThat(voucher.getRows()).anySatisfy(r -> {
+            assertThat(r.getAccountNr()).isEqualTo(payAccount);
+            assertThat(r.getDebet()).isEqualByComparingTo("100.00");
+        });
     }
 
     private static SSSupplierInvoice supplierInvoice(int number, String unitPrice) {

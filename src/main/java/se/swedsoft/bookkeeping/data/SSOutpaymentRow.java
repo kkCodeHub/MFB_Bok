@@ -221,6 +221,24 @@ public class SSOutpaymentRow implements SSTableSearchable {
         }
     }
 
+    /**
+     * Sets the invoice for a debt refund (inpayment from supplier), using the
+     * negative saldo of the invoice as value.
+     *
+     * @param iInvoice the supplier invoice with negative saldo
+     */
+    public void setSupplierInvoiceForDebtRefund(SSSupplierInvoice iInvoice) {
+        this.iInvoice = iInvoice;
+        iInvoiceNr = iInvoice == null ? null : iInvoice.getNumber();
+
+        if (iInvoice != null) {
+            iInvoiceCurrency = iInvoice.getCurrency();
+            iInvoiceCurrencyRate = iInvoice.getCurrencyRate();
+            iValue = SSOutpaymentMath.getInpaymentAmountForInvoice(iInvoice);
+            iCurrencyRate = iInvoice.getCurrencyRate();
+        }
+    }
+
     // //////////////////////////////////////////////////
 
     /**

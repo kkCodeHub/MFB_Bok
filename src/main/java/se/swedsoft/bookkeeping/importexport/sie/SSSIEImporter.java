@@ -500,14 +500,16 @@ public class SSSIEImporter {    private static final Logger LOG = LoggerFactory.
             }
 
             String iSerie = iReader.nextString();
-            String iNormalizedSeries = SIEEntryVerifikation.normalizeVoucherSeries(iSerie);
-            Integer iNumber = iReader.nextInteger().orElse(null);
+            String iNumberText = iReader.nextString();
+            boolean iEventCodeIn = SIEEntryVerifikation.verifyHeader(iSerie, iNumberText, iReader.peekLine());
+            Integer iNumber = SIEEntryVerifikation.parseVoucherNumber(iNumberText);
             LocalDate iDate = iReader.hasNextDate() ? iReader.nextDate() : SSDateUtil.today();
 
-            if (iNumber == null) {
-                throw new SSImportException(
-                        SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
+            if (iEventCodeIn) {
+                continue;
             }
+
+            String iNormalizedSeries = SIEEntryVerifikation.normalizeVoucherSeries(iSerie);
 
             String iVoucherKey = iNormalizedSeries + iNumber;
 
@@ -555,14 +557,10 @@ public class SSSIEImporter {    private static final Logger LOG = LoggerFactory.
                         SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
             }
 
-            iReader.nextString();
-            Integer iNumber = iReader.nextInteger().orElse(null);
+            String iSerieText = iReader.nextString();
+            String iNumberText = iReader.nextString();
+            SIEEntryVerifikation.verifyHeader(iSerieText, iNumberText, iReader.peekLine());
             LocalDate iDate = iReader.hasNextDate() ? iReader.nextDate() : SSDateUtil.today();
-
-            if (iNumber == null) {
-                throw new SSImportException(
-                        SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
-            }
 
             LocalDate iVoucherDate = iDate;
             if (iVoucherDate.isBefore(iOpenYear.getLocalFrom()) || iVoucherDate.isAfter(iOpenYear.getLocalTo())) {
@@ -592,12 +590,9 @@ public class SSSIEImporter {    private static final Logger LOG = LoggerFactory.
                         SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
             }
 
-            iReader.nextString();
-            Integer iNumber = iReader.nextInteger().orElse(null);
-            if (iNumber == null) {
-                throw new SSImportException(
-                        SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
-            }
+            String iSerieText = iReader.nextString();
+            String iNumberText = iReader.nextString();
+            SIEEntryVerifikation.verifyHeader(iSerieText, iNumberText, iReader.peekLine());
         }
     }
 

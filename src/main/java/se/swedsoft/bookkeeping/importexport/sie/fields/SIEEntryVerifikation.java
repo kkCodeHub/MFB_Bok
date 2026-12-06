@@ -28,6 +28,51 @@ public class SIEEntryVerifikation implements SIEEntry {
 
     private static final String DEFAULT_VOUCHER_SERIES = "A";
 
+    private static final String IMPORT_EVENT_CODE = "IN";
+
+    /**
+     * Checks if a #VER header has empty series and number ("" ""), meaning event code IN.
+     *
+     * @param pSerie series field
+     * @param pNumber number field
+     * @return true if both fields are present but empty
+     */
+    public static boolean isEventCodeIn(String pSerie, String pNumber) {
+        return pSerie != null && pSerie.trim().isEmpty() && pNumber != null && pNumber.trim().isEmpty();
+    }
+
+    /**
+     * Verifies series and number of a #VER header.
+     *
+     * @param pSerie series field
+     * @param pNumber number field
+     * @param pLine the source line, used in the error message
+     * @return true if the header is an event code IN header ("" "")
+     * @throws SSImportException if series and number are not both empty or a valid series with a numeric number
+     */
+    public static boolean verifyHeader(String pSerie, String pNumber, String pLine) throws SSImportException {
+        boolean iEventCodeIn = isEventCodeIn(pSerie, pNumber);
+        boolean iSerieMissing = pSerie == null || pSerie.trim().isEmpty();
+        if (!iEventCodeIn && (iSerieMissing || parseVoucherNumber(pNumber) == null)) {
+            throw new SSImportException(SSBundleString.getString("sieimport.fielderror", pLine));
+        }
+        return iEventCodeIn;
+    }
+
+    /**
+     * Parses a voucher number field.
+     *
+     * @param pNumber number field
+     * @return the number, or null if empty or invalid
+     */
+    public static Integer parseVoucherNumber(String pNumber) {
+        try {
+            return pNumber == null || pNumber.isEmpty() ? null : Integer.valueOf(pNumber);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public static String normalizeVoucherSeries(String pSerie) {
         if (pSerie == null || pSerie.trim().isEmpty()) {
             return DEFAULT_VOUCHER_SERIES;
@@ -59,17 +104,20 @@ public class SIEEntryVerifikation implements SIEEntry {
         SSVoucher iVoucher = new SSVoucher();
 
         String     iSerie = iReader.nextString();
-        Integer    iNumber = iReader.nextInteger().orElse(null);
+        String     iNumberText = iReader.nextString();
+        boolean    iEventCodeIn = verifyHeader(iSerie, iNumberText, iReader.peekLine());
+        Integer    iNumber = parseVoucherNumber(iNumberText);
         LocalDate iDate = iReader.hasNextDate() ? iReader.nextDate() : SSDateUtil.today();
         String     iDescription = iReader.hasNextString() ? iReader.nextString() : null;
 
-        if (iNumber == null) {
-            throw new SSImportException(
-                    SSBundleString.getString("sieimport.fielderror", iReader.peekLine()));
+        if (iEventCodeIn) {
+            iVoucher.setSeries(se.swedsoft.bookkeeping.data.system.SSAccountingContext
+                    .resolveVoucherSeriesForEventCode(IMPORT_EVENT_CODE));
+        } else {
+            iVoucher.setSeries(iImporter.resolveVoucherSeriesForVoucherImport(iSerie));
         }
-
-        iVoucher.setSeries(iImporter.resolveVoucherSeriesForVoucherImport(iSerie));
-        if (iImporter.shouldKeepImportedVoucherNumber()) {
+        boolean iKeepNumber = !iEventCodeIn && iImporter.shouldKeepImportedVoucherNumber();
+        if (iKeepNumber) {
             iVoucher.setNumber(iNumber);
         }
         iVoucher.setLocalDate(iDate);
@@ -91,7 +139,7 @@ public class SIEEntryVerifikation implements SIEEntry {
         }
         se.swedsoft.bookkeeping.data.system.SSAccountingContext.addVoucher(
                 iVoucher,
-                iImporter.shouldKeepImportedVoucherNumber());
+                iKeepNumber);
         return true;
     }
 

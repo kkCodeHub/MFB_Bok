@@ -41,7 +41,7 @@ final class SSCustomerJournalVoucherResolver {
         return SSAccountingContext.getVoucher(pVoucherReference);
     }
 
-    private static SSVoucher generateVoucher(SSInvoice pInvoice) {
+    static SSVoucher generateVoucher(SSInvoice pInvoice) {
         if (pInvoice instanceof SSCreditInvoice) {
             return new SSCreditInvoice((SSCreditInvoice) pInvoice).generateVoucher();
         }

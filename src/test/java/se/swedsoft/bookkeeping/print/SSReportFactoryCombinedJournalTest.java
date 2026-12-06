@@ -47,6 +47,37 @@ class SSReportFactoryCombinedJournalTest {
     }
 
     @Test
+    void filterInvoicesByJournalNumberReturnsInvoicesAndCreditsWithSameJournal() {
+        SSInvoice inJournal = invoice(LocalDate.of(2025, 1, 10), true, false);
+        SSInvoice otherJournal = invoice(LocalDate.of(2025, 1, 11), true, false);
+        SSInvoice noJournal = invoice(LocalDate.of(2025, 1, 12), false, false);
+        SSCreditInvoice creditInJournal = creditInvoice(LocalDate.of(2025, 1, 13), true, false);
+        inJournal.setJournalNumbers("FA12");
+        otherJournal.setJournalNumbers("FA13");
+        creditInJournal.setJournalNumbers("FA12");
+
+        List<SSInvoice> filtered = SSReportFactory.filterInvoicesByJournalNumber(
+                List.of(inJournal, otherJournal, noJournal), List.of(creditInJournal), 12);
+
+        assertThat(filtered).containsExactly(inJournal, creditInJournal);
+    }
+
+    @Test
+    void filterInvoicesByJournalNumberHandlesNullInputs() {
+        assertThat(SSReportFactory.filterInvoicesByJournalNumber(null, null, 1)).isEmpty();
+        assertThat(SSReportFactory.filterInvoicesByJournalNumber(List.of(), List.of(), null)).isEmpty();
+    }
+
+    @Test
+    void resolveJournalReprintDateReturnsLatestInvoiceDate() {
+        SSInvoice first = invoice(LocalDate.of(2025, 1, 10), true, false);
+        SSInvoice second = invoice(LocalDate.of(2025, 1, 20), true, false);
+
+        assertThat(SSReportFactory.resolveJournalReprintDate(List.of(first, second)))
+                .isEqualTo(LocalDate.of(2025, 1, 20));
+    }
+
+    @Test
     void filterInvoicesForCombinedJournalHandlesNullLists() {
         List<SSInvoice> filtered = SSReportFactory.filterInvoicesForCombinedJournal(
                 null,

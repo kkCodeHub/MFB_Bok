@@ -30,6 +30,23 @@ public class SSOutpaymentjournalPrinter extends SSPrinter {
 
     private SSDefaultJasperDataSource iDataSource;
 
+    private boolean iRegenerateRows;
+
+    /**
+     * Creates a journal report that regenerates the voucher rows per outpayment instead of using
+     * the stored ones. Used when reprinting an already registered journal.
+     *
+     * @param iOutpayments the outpayments in the journal
+     * @param iNumber the journal number
+     * @param iDate the date shown in the page header
+     * @param iRegenerateRows true to always regenerate voucher rows per outpayment
+     */
+    public SSOutpaymentjournalPrinter(List<SSOutpayment> iOutpayments, Integer iNumber,
+            LocalDate iDate, boolean iRegenerateRows) {
+        this(iOutpayments, iNumber, iDate);
+        this.iRegenerateRows = iRegenerateRows;
+    }
+
     /**
      *
      * @param iOutpayments
@@ -230,7 +247,9 @@ public class SSOutpaymentjournalPrinter extends SSPrinter {
          */
         public void setOutpayment(SSOutpayment iOutpayment) {
 
-            iModel.setObjects(iOutpayment.getVoucher().getRows());
+            iModel.setObjects((iRegenerateRows
+                    ? new SSOutpayment(iOutpayment).generateVoucher()
+                    : iOutpayment.getVoucher()).getRows());
         }
 
         @Override

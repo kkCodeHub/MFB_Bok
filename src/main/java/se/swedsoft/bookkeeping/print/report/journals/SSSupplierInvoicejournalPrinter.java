@@ -28,9 +28,26 @@ public class SSSupplierInvoicejournalPrinter extends SSPrinter {
 
     private List<SSSupplierInvoice> iInvoices;
 
+    private boolean iRegenerateRows;
+
     private SSVoucherPrinter iPrinter;
 
     private SSDefaultJasperDataSource iDataSource;
+
+    /**
+     * Creates a journal report that regenerates the voucher rows per invoice instead of using
+     * the stored combined journal voucher. Used when reprinting an already registered journal.
+     *
+     * @param iInvoices the invoices in the journal
+     * @param iNumber   the journal number
+     * @param iDate     the date shown in the page header
+     * @param iRegenerateRows true to always regenerate voucher rows per invoice
+     */
+    public SSSupplierInvoicejournalPrinter(List<SSSupplierInvoice> iInvoices, Integer iNumber,
+            LocalDate iDate, boolean iRegenerateRows) {
+        this(iInvoices, iNumber, iDate);
+        this.iRegenerateRows = iRegenerateRows;
+    }
 
     /**
      *
@@ -323,7 +340,9 @@ public class SSSupplierInvoicejournalPrinter extends SSPrinter {
          */
         public void setInvoice(SSSupplierInvoice iInvoice) {
             this.iCurrentInvoice = iInvoice;
-            iModel.setObjects(SSSupplierJournalVoucherResolver.resolveVoucher(iInvoice).getRows());
+            iModel.setObjects((iRegenerateRows
+                    ? SSSupplierJournalVoucherResolver.generateVoucher(iInvoice)
+                    : SSSupplierJournalVoucherResolver.resolveVoucher(iInvoice)).getRows());
         }
 
         @Override

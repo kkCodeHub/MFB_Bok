@@ -164,6 +164,17 @@ public class SSInpaymentFrame extends SSDefaultTableFrame {
 
         SSInpaymentTableModel.setupTable(iTable);
 
+        iTable.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+        });
         iTable.addDblClickListener(
                 e -> {
 
@@ -194,6 +205,39 @@ public class SSInpaymentFrame extends SSDefaultTableFrame {
         iPanel.setBorder(BorderFactory.createEmptyBorder(2, 2, 4, 2));
 
         return iPanel;
+    }
+
+    private void handleJournalPopup(java.awt.event.MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        int iRow = iTable.rowAtPoint(e.getPoint());
+        int iColumn = iTable.columnAtPoint(e.getPoint());
+
+        if (iRow < 0 || iColumn < 0) {
+            return;
+        }
+        String iJournalColumnName = SSBundle.getBundle().getString("inpaymenttable.column.5");
+
+        if (!iJournalColumnName.equals(iTable.getColumnName(iColumn))) {
+            return;
+        }
+        iTable.setRowSelectionInterval(iRow, iRow);
+
+        SSInpayment iSelected = iModel.getSelectedRow(iTable);
+        Integer iJournalNumber = iSelected == null
+                ? null
+                : SSReportFactory.parseCustomerJournalNumber(iSelected.getJournalNumbers());
+
+        if (iJournalNumber == null) {
+            return;
+        }
+        SSQueryDialog iDialog = new SSQueryDialog(getMainFrame(), SSBundle.getBundle(),
+                "inpaymentjournal.dialog.recreate", iJournalNumber);
+
+        if (iDialog.getResponce() == JOptionPane.YES_OPTION) {
+            SSReportFactory.reprintInpaymentJournal(getMainFrame(), iJournalNumber);
+        }
     }
 
     /**

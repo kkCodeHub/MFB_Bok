@@ -503,6 +503,40 @@ public class SSSupplierInvoiceMath {
         return iFiltered;
     }
 
+    /**
+     * Returns the supplier invoices where the saldo is negative, i.e. the
+     * supplier owes the company money (typically caused by a supplier credit
+     * invoice overcrediting the original invoice). Cancelled invoices are
+     * excluded.
+     *
+     * @return list of invoices with saldo &lt; 0
+     */
+    public static List<SSSupplierInvoice> getNegativeSaldoInvoices() {
+        return getNegativeSaldoInvoices(Repositories.supplierInvoices().findAll());
+    }
+
+    /**
+     * Returns the supplier invoices where the saldo is negative, i.e. the
+     * supplier owes the company money (typically caused by a supplier credit
+     * invoice overcrediting the original invoice). Cancelled invoices are
+     * excluded.
+     *
+     * @param iInvoices source invoices
+     * @return list of invoices with saldo &lt; 0
+     */
+    public static List<SSSupplierInvoice> getNegativeSaldoInvoices(List<SSSupplierInvoice> iInvoices) {
+        List<SSSupplierInvoice> iFiltered = new LinkedList<>();
+
+        for (SSSupplierInvoice iInvoice : iInvoices) {
+            BigDecimal iSaldo = getSaldo(iInvoice.getNumber());
+
+            if (iSaldo.signum() < 0 && !iInvoice.isCancelled()) {
+                iFiltered.add(iInvoice);
+            }
+        }
+        return iFiltered;
+    }
+
     public static Map<String, Integer> getStockInfluencing(List<SSSupplierInvoice> iSupplierInvoices) {
         Map<String, Integer> iSupplierInvoiceCount = new HashMap<>();
         List<String> iParcelProducts = new LinkedList<>();

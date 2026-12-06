@@ -419,6 +419,18 @@ public class SSSupplierInvoiceFrame extends SSDefaultTableFrame {
 
                     });
 
+        iJournalTable.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                handleJournalPopup(e);
+            }
+        });
+
         JPanel iJournalPanel = new JPanel();
         iJournalPanel.setLayout(new BorderLayout());
         iJournalPanel.add(new JScrollPane(iJournalTable), BorderLayout.CENTER);
@@ -437,6 +449,39 @@ public class SSSupplierInvoiceFrame extends SSDefaultTableFrame {
         iPanel.setBorder(BorderFactory.createEmptyBorder(2, 2, 4, 2));
 
         return iPanel;
+    }
+
+    private void handleJournalPopup(java.awt.event.MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        int iRow = iJournalTable.rowAtPoint(e.getPoint());
+        int iColumn = iJournalTable.columnAtPoint(e.getPoint());
+
+        if (iRow < 0 || iColumn < 0) {
+            return;
+        }
+        String iJournalColumnName = SSSupplierInvoiceTableModel.COLUMN_JOURNALNR.getName();
+
+        if (!iJournalColumnName.equals(iJournalTable.getColumnName(iColumn))) {
+            return;
+        }
+        iJournalTable.setRowSelectionInterval(iRow, iRow);
+
+        SSSupplierInvoice iSelected = iJournalModel.getSelectedRow(iJournalTable);
+        Integer iJournalNumber = iSelected == null
+                ? null
+                : SSReportFactory.parseCustomerJournalNumber(iSelected.getJournalNumbers());
+
+        if (iJournalNumber == null) {
+            return;
+        }
+        SSQueryDialog iDialog = new SSQueryDialog(getMainFrame(), SSBundle.getBundle(),
+                "supplierinvoicejournal.dialog.recreate", iJournalNumber);
+
+        if (iDialog.getResponce() == JOptionPane.YES_OPTION) {
+            SSReportFactory.reprintSupplierInvoiceJournal(getMainFrame(), iJournalNumber);
+        }
     }
 
     /**

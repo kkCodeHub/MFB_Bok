@@ -26,9 +26,26 @@ public class SSInpaymentjournalPrinter extends SSPrinter {
 
     private List<SSInpayment> iInpayments;
 
+    private boolean iRegenerateRows;
+
     private SSVoucherPrinter iPrinter;
 
     private SSDefaultJasperDataSource iDataSource;
+
+    /**
+     * Creates a journal report that regenerates the voucher rows per inpayment instead of using
+     * the stored ones. Used when reprinting an already registered journal.
+     *
+     * @param iInpayments the inpayments in the journal
+     * @param iNumber the journal number
+     * @param iDate the date shown in the page header
+     * @param iRegenerateRows true to always regenerate voucher rows per inpayment
+     */
+    public SSInpaymentjournalPrinter(List<SSInpayment> iInpayments, Integer iNumber, LocalDate iDate,
+                                     boolean iRegenerateRows) {
+        this(iInpayments, iNumber, iDate);
+        this.iRegenerateRows = iRegenerateRows;
+    }
 
     /**
      *
@@ -231,7 +248,9 @@ public class SSInpaymentjournalPrinter extends SSPrinter {
          */
         public void setInpayment(SSInpayment iInpayment) {
 
-            iModel.setObjects(iInpayment.getVoucher().getRows());
+            iModel.setObjects((iRegenerateRows
+                    ? new SSInpayment(iInpayment).generateVoucher()
+                    : iInpayment.getVoucher()).getRows());
         }
 
         @Override

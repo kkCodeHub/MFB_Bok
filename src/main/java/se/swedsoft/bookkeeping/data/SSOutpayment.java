@@ -389,6 +389,21 @@ public class SSOutpayment implements SSTableSearchable {
         return Optional.of(String.format(iTemplate, iJoinedInvoiceNumbers.get()));
     }
 
+    /**
+     * Builds the default description for a debt refund (inpayment of a negative
+     * supplier invoice saldo), e.g. "Inbetalning skuld leverantörsfaktura X".
+     *
+     * @return the debt refund description, or empty if no invoice is selected
+     */
+    public Optional<String> getDebtRefundDescription() {
+        Optional<String> iJoinedInvoiceNumbers = getJoinedInvoiceNumbers();
+        if (iJoinedInvoiceNumbers.isEmpty()) {
+            return Optional.empty();
+        }
+        String iTemplate = SSBundle.getBundle().getString("outpaymentframe.refund.defaultdescription");
+        return Optional.of(String.format(iTemplate, iJoinedInvoiceNumbers.get()));
+    }
+
     // //////////////////////////////////////////////////
 
     public String toString() {
@@ -420,14 +435,19 @@ public class SSOutpayment implements SSTableSearchable {
      *
      */
     public SSVoucher generateVoucher() {
+        BigDecimal iSum = SSOutpaymentMath.getSum(this);
+
+        // A negative row sum is a debt refund (inpayment of a negative supplier invoice saldo).
+        boolean iIsDebtRefund = iSum.signum() < 0;
+
         String iDescriptionTemplate = SSBundle.getBundle().getString(
-                "outpaymentframe.voucherdescription");
+                iIsDebtRefund ? "outpaymentframe.voucherrefunddescription" : "outpaymentframe.voucherdescription");
         String iInvoiceDescriptionTemplate = SSBundle.getBundle().getString(
-                "outpaymentframe.voucherinvoicedescription");
+                iIsDebtRefund ? "outpaymentframe.voucherrefundinvoicedescription"
+                        : "outpaymentframe.voucherinvoicedescription");
 
         SSAccountPlan iAccountPlan = se.swedsoft.bookkeeping.data.system.SSAccountingContext.getCurrentAccountPlan();
 
-        BigDecimal iSum = SSOutpaymentMath.getSum(this);
         BigDecimal iDifferenceSum = SSVoucherMath.getCreditMinusDebetSum(iDifference);
 
         iSum = iSum.add(iDifferenceSum);

@@ -72,8 +72,8 @@ public class SIEEntryTaxar implements SIEEntry {
             }
 
             iWriter.append(SIELabel.SIE_TAXAR);
-            iWriter.append(iAssessementYear);
-            iWriter.append("BFL");
+            java.util.regex.Matcher lMatcher = java.util.regex.Pattern.compile("\\d{4}").matcher(iAssessementYear);
+            iWriter.append(lMatcher.find() ? lMatcher.group() : iAssessementYear.trim());
             iWriter.newLine();
 
             return true;
