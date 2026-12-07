@@ -21,7 +21,6 @@ import se.swedsoft.bookkeeping.gui.util.dialogs.SSErrorDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSInformationDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSInitDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSQueryDialog;
-import se.swedsoft.bookkeeping.gui.util.filechooser.SSDefaultFileChooser;
 import se.swedsoft.bookkeeping.gui.util.filechooser.SSXMLFileChooser;
 import se.swedsoft.bookkeeping.gui.util.frame.SSDefaultTableFrame;
 import se.swedsoft.bookkeeping.gui.util.table.SSTable;
@@ -307,29 +306,6 @@ public class SSOrderFrame extends SSDefaultTableFrame {    private static final 
                             try {
                                 SSInitDialog.runProgress(getMainFrame(), "Importerar ordrar",
                                         () -> iImporter.doImport());
-                            } catch (SSImportException e1) {
-                                SSErrorDialog.showDialog(getMainFrame(), "",
-                                        e1.getLocalizedMessage());
-                            } catch (RuntimeException e2) {
-                                LOG.error("Unexpected error", e2);
-                            }
-                        }
-
-                    });
-        iButton2.add("orderframe.importebutik",
-                e -> {
-
-                        SSDefaultFileChooser iFilechooser = new SSDefaultFileChooser();
-
-
-                        if (iFilechooser.showOpenDialog(getMainFrame())
-                                == JFileChooser.APPROVE_OPTION) {
-                            final SSOrderImporter iImporter = new SSOrderImporter(
-                                    iFilechooser.getSelectedFile());
-
-                            try {
-                                SSInitDialog.runProgress(getMainFrame(), "Importerar ordrar",
-                                        () -> iImporter.doEbutikImport());
                             } catch (SSImportException e1) {
                                 SSErrorDialog.showDialog(getMainFrame(), "",
                                         e1.getLocalizedMessage());

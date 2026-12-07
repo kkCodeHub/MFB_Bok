@@ -66,7 +66,6 @@
   <mapID target="OrderReport_html" url="html/OrderReport.html"/>
   <mapID target="EmailPO_html" url="html/EmailPO.html"/>
   <mapID target="Book Blue 16 n p_png" url="images/Book Blue 16 n p.png"/>
-  <mapID target="ImportOrdersEbutik_html" url="html/ImportOrdersEbutik.html"/>
   <mapID target="AutoCashFromOrder_html" url="html/AutoCashFromOrder.html"/>
   <mapID target="CreatePurchaseorder_html" url="html/CreatePurchaseorder.html"/>
   <mapID target="InpaymentJournal_html" url="html/InpaymentJournal.html"/>
@@ -129,7 +128,6 @@
   <mapID target="DeletePurchaseorders_html" url="html/DeletePurchaseorders.html"/>
   <mapID target="Deliverynote_html" url="html/Deliverynote.html"/>
   <mapID target="CopyCreditinvoice_html" url="html/CopyCreditinvoice.html"/>
-  <mapID target="ImportCustomersEbutik_html" url="html/ImportCustomersEbutik.html"/>
   <mapID target="Verifications_html" url="html/Verifications.html"/>
   <mapID target="Reminder_html" url="html/Reminder.html"/>
   <mapID target="ChangeQuotation_html" url="html/ChangeQuotation.html"/>

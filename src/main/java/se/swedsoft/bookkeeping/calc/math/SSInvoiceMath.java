@@ -548,15 +548,9 @@ public class SSInvoiceMath extends SSSaleMath {    private static final Logger L
 
                     if (iProduct != null) {
                         for (SSProductRow iProductRow : iProduct.getParcelRows()) {
-                            iReserved = iInvoiceCount.get(iProductRow.getProductNr())
-                                    == null
-                                            ? iProductRow.getQuantity()
-                                                    * iRow.getQuantity()
-                                                    : iInvoiceCount.get(
-                                                            iProductRow.getProductNr())
-                                                                    + (iProductRow.getQuantity()
-                                                                            * iRow.getQuantity());
-                            iInvoiceCount.put(iProductRow.getProductNr(), iReserved);
+                            iInvoiceCount.merge(iProductRow.getProductNr(),
+                                    SSProductMath.parcelQuantity(iProductRow.getQuantity(), iRow.getQuantity()),
+                                    Integer::sum);
                         }
                     }
                 } else {

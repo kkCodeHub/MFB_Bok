@@ -30,10 +30,10 @@ public class SSExcelRow {
             return iList;
         }
 
-        int iColumn = 0;
-        for (Cell iCell : iRow_POI) {
-            iList.add(new SSExcelCell(iCell, iRow, iColumn));
-            iColumn++;
+        // Index-based so that never-created (blank) cells keep their column position
+        int iLast = Math.max(iRow_POI.getLastCellNum(), 0);
+        for (int iColumn = 0; iColumn < iLast; iColumn++) {
+            iList.add(new SSExcelCell(iRow_POI.getCell(iColumn), iRow, iColumn));
         }
         return iList;
     }

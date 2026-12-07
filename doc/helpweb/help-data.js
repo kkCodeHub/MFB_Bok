@@ -889,22 +889,6 @@ window.HELP_WEB_DATA = {
                                                                                                 ],
                                                                                    "url":  "helpjar/html/ImportCustomersXML.html",
                                                                                    "searchText":  "register kunder importera kunder importera kunder (xml) importcustomersxml_html importera kunder (xml) importera kunder (xml) importera kunder (xml) du kan importera kunder i xml-format från en xml-fil som skapats från exempelvis en e-butik som stödjer vårt format för xml-filer eller från en xml-fil som skapats i våra program. de kunder som importeras i fribok administration uppdaterar redan registrerade kunder eller läggs till som nya kunder. copyright 2006-©-fribok bokföring"
-                                                                               },
-                                                                               {
-                                                                                   "text":  "Importera kunder E-butik",
-                                                                                   "target":  "ImportCustomersEbutik_html",
-                                                                                   "image":  "",
-                                                                                   "path":  [
-                                                                                                "Register",
-                                                                                                "Kunder",
-                                                                                                "Importera kunder",
-                                                                                                "Importera kunder E-butik"
-                                                                                            ],
-                                                                                   "children":  [
-
-                                                                                                ],
-                                                                                   "url":  "helpjar/html/ImportCustomersEbutik.html",
-                                                                                   "searchText":  "register kunder importera kunder importera kunder e-butik importcustomersebutik_html importera kunder e-butik importera kunder e-butik importera kunder e-butik du kan importera kunder i textformat från e-butik.se från en fil som har exporterats i e-butik.se. de kunder som importeras i fribok administration uppdaterar redan registrerade kunder eller läggs till som nya kunder. följande information importeras från textfil med kunder skapad i e-butik.se: #1 kundnr #3 företag #4 förnamn #5 efternamn #6 adress #7 postnummer #8 stad #9 land #10 leverans - företag #11 leverans - förnamn #12 leverans - efternamn #13 leverans - adress #14 leverans - postnummer #15 leverans - stad #16 leverans - land #17 telefonnummer #18 faxnummer #19 e-postadress #20 organisationsnummer/personnummer copyright 2006-©-fribok bokföring"
                                                                                }
                                                                            ],
                                                               "url":  null,
@@ -1581,22 +1565,6 @@ window.HELP_WEB_DATA = {
                                                                                                 ],
                                                                                    "url":  "helpjar/html/ImportOrdersXML.html",
                                                                                    "searchText":  "försäljning ordrar importera ordrar importera ordrar (xml) importordersxml_html importera ordrar (xml) importera ordrar (xml) importera ordrar (xml) du kan importera nya ordrar i xml-format från en xml-fil som skapats från exempelvis en e-butik som stödjer vårt format för xml-filer eller från en xml-fil som skapats i våra program. de ordrar som importeras i fribok administration lägger sig som nya ordrar efter redan registrerade ordrar. kunder som inte finns i registret eller produkter som inte finns i registret läggs till i respektive register vid import av ordrar i xml-format. om du importera ordrar från en xml-fil som är skapad i exempelvis en e-butik är det viktigt att du har synkroniserat beteckningarna för betalningsvillkor, leveransvillkor, leveranssätt, enhet och valuta så att dessa koder heter likadant i båda systemen. copyright 2006-©-fribok bokföring"
-                                                                               },
-                                                                               {
-                                                                                   "text":  "Importera ordrar E-butik",
-                                                                                   "target":  "ImportOrdersEbutik_html",
-                                                                                   "image":  "",
-                                                                                   "path":  [
-                                                                                                "Försäljning",
-                                                                                                "Ordrar",
-                                                                                                "Importera ordrar",
-                                                                                                "Importera ordrar E-butik"
-                                                                                            ],
-                                                                                   "children":  [
-
-                                                                                                ],
-                                                                                   "url":  "helpjar/html/ImportOrdersEbutik.html",
-                                                                                   "searchText":  "försäljning ordrar importera ordrar importera ordrar e-butik importordersebutik_html importera ordrar e-butik importera ordrar e-butik importera ordrar e-butik du kan importera nya ordrar i textformat från e-butik.se som har exporterats från e-butik.se. de ordrar som importeras i fribok administration lägger sig som nya ordrar efter redan registrerade ordrar. ordrar med kundid som inte finns i kundregistret ignoreras vid import, kunderna måste därför finnas i kundregistret i fribok administration innan orderimporten görs. produkter som inte finns i produktregistret läggs till automatiskt vid orderimporten. fraktavgift läggs till för en produkt med produktnummer \"frakt\", du måste därför lägga till en produkt med detta produktnummer innan orderimporten görs. betalningsavgift läggs till för en produkt med produktnummer \"avgift\", du måste därför lägga till en produkt med detta produktnummer innan orderimporten görs. betalningssätt i orderfilen matchas mot \"beskrivning\" för betalningsvillkor i fribok administration och du måste därför ha lagt upp betalningsvillkor i programmet med de beskrivningar som används för betalningssätt i e-butik.se. copyright 2006-©-fribok bokföring"
                                                                                }
                                                                            ],
                                                               "url":  null,

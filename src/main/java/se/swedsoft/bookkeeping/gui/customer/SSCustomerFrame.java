@@ -16,7 +16,6 @@ import se.swedsoft.bookkeeping.gui.util.dialogs.SSErrorDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSInitDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSProgressDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSQueryDialog;
-import se.swedsoft.bookkeeping.gui.util.filechooser.SSDefaultFileChooser;
 import se.swedsoft.bookkeeping.gui.util.filechooser.SSExcelFileChooser;
 import se.swedsoft.bookkeeping.gui.util.filechooser.SSXMLFileChooser;
 import se.swedsoft.bookkeeping.gui.util.frame.SSDefaultTableFrame;
@@ -215,26 +214,6 @@ public class SSCustomerFrame extends SSDefaultTableFrame {
                                         e1.getLocalizedMessage());
                             }
 
-                        }
-
-                    });
-        iButton2.add("customerframe.import.ebutik",
-                e -> {
-
-                        SSDefaultFileChooser iFileChooser = new SSDefaultFileChooser();
-
-                        if (iFileChooser.showOpenDialog(getMainFrame())
-                                == JFileChooser.APPROVE_OPTION) {
-                            final SSCustomerImporter iImporter = new SSCustomerImporter(
-                                    iFileChooser.getSelectedFile());
-
-                            try {
-                                SSInitDialog.runProgress(getMainFrame(), "Importerar kunder",
-                                        () -> iImporter.doEbutikImport());
-                            } catch (SSImportException e1) {
-                                SSErrorDialog.showDialog(getMainFrame(), "",
-                                        e1.getLocalizedMessage());
-                            }
                         }
 
                     });

@@ -202,15 +202,9 @@ public class SSPurchaseOrderMath {
 
                     if (iProduct != null) {
                         for (SSProductRow iProductRow : iProduct.getParcelRows()) {
-                            iReserved = iPurchaseOrderCount.get(iProductRow.getProductNr())
-                                    == null
-                                            ? iProductRow.getQuantity()
-                                                    * iRow.getQuantity()
-                                                    : iPurchaseOrderCount.get(
-                                                            iProductRow.getProductNr())
-                                                                    + (iProductRow.getQuantity()
-                                                                            * iRow.getQuantity());
-                            iPurchaseOrderCount.put(iProductRow.getProductNr(), iReserved);
+                            iPurchaseOrderCount.merge(iProductRow.getProductNr(),
+                                    SSProductMath.parcelQuantity(iProductRow.getQuantity(), iRow.getQuantity()),
+                                    Integer::sum);
                         }
                     }
                 } else {

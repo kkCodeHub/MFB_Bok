@@ -27,6 +27,24 @@ public class SSProductMath {
     }
 
     /**
+     * Calculates the quantity of a parcel component for a sale/purchase row.
+     * Both quantities are in tenths, so the product is divided by
+     * {@link SSProductQuantityValidator#TENTHS_PER_UNIT} and rounded half up.
+     *
+     * @param iComponentTenths the component quantity per parcel, in tenths
+     * @param iRowTenths       the parcel quantity on the row, in tenths
+     * @return the component quantity in tenths, 0 if any argument is null
+     */
+    public static int parcelQuantity(Integer iComponentTenths, Integer iRowTenths) {
+        if (iComponentTenths == null || iRowTenths == null) {
+            return 0;
+        }
+        return BigDecimal.valueOf((long) iComponentTenths * iRowTenths)
+                .divide(BigDecimal.valueOf(SSProductQuantityValidator.TENTHS_PER_UNIT), 0, RoundingMode.HALF_UP)
+                .intValueExact();
+    }
+
+    /**
      * Gets the product with the specific nr from the list, if any
      *
      * @param iProducts

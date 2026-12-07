@@ -211,6 +211,11 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
 
                 // Get the column name
                 String iValue = iCell.getString();
+                boolean iBlank = iValue == null || iValue.isBlank();
+
+                if (iValue != null) {
+                    iValue = iValue.trim();
+                }
 
                 DecimalFormat iFormat = new DecimalFormat("0,0000");
 
@@ -225,19 +230,19 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                             && iColumns.get(SSProductExporter.BESKRIVNING) == col) {
                         iProduct.setDescription(iValue);
                     }
-                    if (iColumns.containsKey(SSProductExporter.FORSALJNINGSPRIS)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.FORSALJNINGSPRIS)
                             && iColumns.get(SSProductExporter.FORSALJNINGSPRIS) == col) {
                         iProduct.setSellingPrice((BigDecimal) iFormat.parse(iValue));
                     }
-                    if (iColumns.containsKey(SSProductExporter.INKOPSPRIS)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.INKOPSPRIS)
                             && iColumns.get(SSProductExporter.INKOPSPRIS) == col) {
                         iProduct.setPurchasePrice((BigDecimal) iFormat.parse(iValue));
                     }
-                    if (iColumns.containsKey(SSProductExporter.ENHETSFRAKT)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.ENHETSFRAKT)
                             && iColumns.get(SSProductExporter.ENHETSFRAKT) == col) {
                         iProduct.setUnitFreight((BigDecimal) iFormat.parse(iValue));
                     }
-                    if (iColumns.containsKey(SSProductExporter.MOMS)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.MOMS)
                             && iColumns.get(SSProductExporter.MOMS) == col) {
                         iProduct.setTaxCode(SSTaxCode.decode(iValue));
                     }
@@ -245,11 +250,11 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                             && iColumns.get(SSProductExporter.ENHET) == col) {
                         iProduct.setUnit(SSUnit.decode(iValue).orElse(null));
                     }
-                    if (iColumns.containsKey(SSProductExporter.VIKT)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.VIKT)
                             && iColumns.get(SSProductExporter.VIKT) == col) {
                         iProduct.setWeight((BigDecimal) iFormat.parse(iValue));
                     }
-                    if (iColumns.containsKey(SSProductExporter.VOLYM)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.VOLYM)
                             && iColumns.get(SSProductExporter.VOLYM) == col) {
                         iProduct.setVolume((BigDecimal) iFormat.parse(iValue));
                     }
@@ -264,7 +269,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                                                     == col) {
                         iProduct.setSupplierProductNr(iValue);
                     }
-                    if (iColumns.containsKey(SSProductExporter.BESTALLNINGSPUNKT)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.BESTALLNINGSPUNKT)
                             && iColumns.get(SSProductExporter.BESTALLNINGSPUNKT) == col) {
                         iProduct.setOrderpoint(Integer.valueOf(iValue));
                     }
@@ -272,14 +277,23 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                             && iColumns.get(SSProductExporter.LAGERPLATS) == col) {
                         iProduct.setWarehouseLocation(iValue);
                     }
-                    if (iColumns.containsKey(SSProductExporter.LAGERPRIS)
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.LAGERPRIS)
                             && iColumns.get(SSProductExporter.LAGERPRIS) == col) {
                         iProduct.setStockPrice((BigDecimal) iFormat.parse(iValue));
                     }
 
                 } catch (ParseException | NumberFormatException e) {
                     LOG.error("Unexpected error", e);
-                    throw new SSImportException(e.getLocalizedMessage());
+                    final int iCol = col;
+                    String iColumnName = iColumns.entrySet().stream()
+                            .filter(entry -> entry.getValue() == iCol)
+                            .map(Map.Entry::getKey)
+                            .findFirst()
+                            .orElse("kolumn " + (col + 1));
+
+                    throw new SSImportException(
+                            "Ogiltigt värde \"%s\" i kolumn \"%s\" på rad %s: %s",
+                            iValue, iColumnName, row + 1, e.getLocalizedMessage());
                 }
 
             }

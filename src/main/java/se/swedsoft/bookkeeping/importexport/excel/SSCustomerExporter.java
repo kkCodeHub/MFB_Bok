@@ -314,14 +314,6 @@ public class SSCustomerExporter {
                     iCustomer.getPhone2() == null ? "" : iCustomer.getPhone2());
             iSubElement.appendChild(iNode);
 
-            iSubElement = iXmlDoc.createElementNS(null, "CreditLimit");
-            iElement.appendChild(iSubElement);
-            iNode = createTextNode(iXmlDoc,
-                    iCustomer.getCreditLimit() == null
-                            ? ""
-                            : iCustomer.getCreditLimit().toString());
-            iSubElement.appendChild(iNode);
-
             iSubElement = iXmlDoc.createElementNS(null, "Discount");
             iElement.appendChild(iSubElement);
             iNode = createTextNode(iXmlDoc,

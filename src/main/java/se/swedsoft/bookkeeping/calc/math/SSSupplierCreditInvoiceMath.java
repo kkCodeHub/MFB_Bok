@@ -161,17 +161,9 @@ public class SSSupplierCreditInvoiceMath {
 
                     if (iProduct != null) {
                         for (SSProductRow iProductRow : iProduct.getParcelRows()) {
-                            iReserved = iSupplierCreditInvoiceCount.get(
-                                    iProductRow.getProductNr())
-                                            == null
-                                                    ? iProductRow.getQuantity()
-                                                            * iRow.getQuantity()
-                                                            : iSupplierCreditInvoiceCount.get(
-                                                                    iProductRow.getProductNr())
-                                                                            + (iProductRow.getQuantity()
-                                                                                    * iRow.getQuantity());
-                            iSupplierCreditInvoiceCount.put(iProductRow.getProductNr(),
-                                    iReserved);
+                            iSupplierCreditInvoiceCount.merge(iProductRow.getProductNr(),
+                                    SSProductMath.parcelQuantity(iProductRow.getQuantity(), iRow.getQuantity()),
+                                    Integer::sum);
                         }
                     }
                 } else {

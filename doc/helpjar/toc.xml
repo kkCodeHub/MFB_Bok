@@ -75,7 +75,6 @@
       <tocitem image="Book Blue 16 n p_png" text="Importera kunder">
         <tocitem target="ImportCustomers_html" text="Importera kunder (Excel)"/>
         <tocitem target="ImportCustomersXML_html" text="Importera kunder (XML)"/>
-        <tocitem target="ImportCustomersEbutik_html" text="Importera kunder E-butik"/>
       </tocitem>
       <tocitem image="Book Blue 16 n p_png" text="Exportera kunder">
         <tocitem target="ExportCustomers_html" text="Exportera kunder (Excel)"/>
@@ -131,7 +130,6 @@
       <tocitem target="DeleteOrders_html" text="Radera ordrar"/>
       <tocitem image="Book Blue 16 n p_png" text="Importera ordrar">
         <tocitem target="ImportOrdersXML_html" text="Importera ordrar (XML)"/>
-        <tocitem target="ImportOrdersEbutik_html" text="Importera ordrar E-butik"/>
       </tocitem>
       <tocitem target="ExportOrdersXML_html" text="Exportera ordrar (XML)"/>
       <tocitem target="OrderReport_html" text="Orderbekräftelse"/>

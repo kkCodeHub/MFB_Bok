@@ -150,15 +150,9 @@ public class SSOrderMath extends SSTenderMath {
 
                     if (iProduct != null) {
                         for (SSProductRow iProductRow : iProduct.getParcelRows()) {
-                            iReserved = iOrderCount.get(iProductRow.getProductNr())
-                                    == null
-                                            ? iProductRow.getQuantity()
-                                                    * iRow.getQuantity()
-                                                    : iOrderCount.get(
-                                                            iProductRow.getProductNr())
-                                                                    + (iProductRow.getQuantity()
-                                                                            * iRow.getQuantity());
-                            iOrderCount.put(iProductRow.getProductNr(), iReserved);
+                            iOrderCount.merge(iProductRow.getProductNr(),
+                                    SSProductMath.parcelQuantity(iProductRow.getQuantity(), iRow.getQuantity()),
+                                    Integer::sum);
                         }
                     }
                 } else {
