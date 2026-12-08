@@ -36,6 +36,7 @@ public final class SSTestDataFactory {
         iProduct.setWarehouseLocation("A-01");
         iProduct.setOrderpoint(7);
         iProduct.setOrdercount(14);
+        iProduct.setOnlyWholeQuantity(false);
         return iProduct;
     }
 

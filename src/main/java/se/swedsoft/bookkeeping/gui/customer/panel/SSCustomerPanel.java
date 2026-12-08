@@ -21,6 +21,10 @@ import se.swedsoft.bookkeeping.gui.util.model.SSDeliveryWayTableModel;
 import se.swedsoft.bookkeeping.gui.util.model.SSPaymentTermTableModel;
 
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
@@ -79,6 +83,24 @@ public class SSCustomerPanel {
 
     public SSCustomerPanel(final SSDialog iOwner, boolean iEdit) {
         iCustomerNr.setEnabled(!iEdit);
+
+        ((AbstractDocument) iComment.getDocument()).setDocumentFilter(new DocumentFilter() {
+            @Override
+            public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr)
+                    throws BadLocationException {
+                replace(fb, offset, 0, text, attr);
+            }
+
+            @Override
+            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
+                    throws BadLocationException {
+                String current = fb.getDocument().getText(0, fb.getDocument().getLength());
+                String remaining = current.substring(0, offset) + current.substring(offset + length);
+                int room = SSCustomer.COMMENT_MAX_LENGTH - SSCustomer.countVisibleChars(remaining);
+                String newText = SSCustomer.truncateVisible(text == null ? "" : text, room);
+                super.replace(fb, offset, length, newText, attrs);
+            }
+        });
 
         iUseInvoiceForDelivery.addActionListener(e -> {
 
@@ -222,7 +244,7 @@ public class SSCustomerPanel {
             iCustomer.setDeliveryAddress(iDeliveryAddress.getAddress());
         }
 
-        iCustomer.setComment(iComment.getText());
+        iCustomer.setComment(SSCustomer.limitComment(iComment.getText()));
 
         if (iCustomer.getDeliveryAddress().getName() == null
                 || iCustomer.getDeliveryAddress().getName().length() == 0) {
@@ -311,7 +333,7 @@ public class SSCustomerPanel {
 
         iDeliveryAddress.setEnabled(!iUseInvoiceForDelivery.isSelected());
 
-        iComment.setText(iCustomer.getComment());
+        iComment.setText(SSCustomer.limitComment(iCustomer.getComment()));
 
         this.iCustomer = iCustomer;
     }

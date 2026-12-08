@@ -438,6 +438,12 @@ public class SSCustomerExporter {
                             : iCustomer.getDeliveryAddress().getCountry());
             iSubElement.appendChild(iNode);
 
+            iSubElement = iXmlDoc.createElementNS(null, "Comment");
+            iElement.appendChild(iSubElement);
+            iNode = createTextNode(iXmlDoc,
+                    iCustomer.getComment() == null ? "" : iCustomer.getComment());
+            iSubElement.appendChild(iNode);
+
             iRoot.appendChild(iElement);
         }
         iXmlDoc.appendChild(iRoot);

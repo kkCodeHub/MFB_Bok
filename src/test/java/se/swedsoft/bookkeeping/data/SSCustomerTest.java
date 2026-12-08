@@ -383,4 +383,37 @@ class SSCustomerTest {
 
         assertThat(c.toString()).isEqualTo("C001, Acme AB");
     }
+
+    // ---- comment ----
+
+    @Test
+    void limitCommentTruncatesToMaxLength() {
+        String longText = "x".repeat(SSCustomer.COMMENT_MAX_LENGTH + 20);
+
+        assertThat(SSCustomer.limitComment(longText)).hasSize(SSCustomer.COMMENT_MAX_LENGTH);
+    }
+
+    @Test
+    void limitCommentIgnoresControlCharacters() {
+        String text = "ab\n".repeat(SSCustomer.COMMENT_MAX_LENGTH);
+
+        String limited = SSCustomer.limitComment(text);
+
+        assertThat(SSCustomer.countVisibleChars(limited)).isEqualTo(SSCustomer.COMMENT_MAX_LENGTH);
+        assertThat(limited).contains("\n");
+    }
+
+    @Test
+    void limitCommentKeepsShortTextAndNull() {
+        assertThat(SSCustomer.limitComment("abc")).isEqualTo("abc");
+        assertThat(SSCustomer.limitComment(null)).isNull();
+    }
+
+    @Test
+    void copyConstructorCopiesComment() {
+        SSCustomer c = blankCustomer();
+        c.setComment("hello");
+
+        assertThat(new SSCustomer(c).getComment()).isEqualTo("hello");
+    }
 }

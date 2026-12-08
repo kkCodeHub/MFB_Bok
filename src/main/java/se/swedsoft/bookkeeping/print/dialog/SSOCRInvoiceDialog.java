@@ -47,7 +47,7 @@ public class SSOCRInvoiceDialog extends SSDialog {
      */
     public Locale getLanguage() {
         if (iLanguageRadioSwedish.isSelected()) {
-            return Locale.forLanguageTag("se");
+            return Locale.forLanguageTag("sv");
         }
         if (iLanguageRadioEnglish.isSelected()) {
             return Locale.forLanguageTag("en");

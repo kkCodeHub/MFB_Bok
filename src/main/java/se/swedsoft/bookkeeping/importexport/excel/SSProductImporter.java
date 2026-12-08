@@ -8,12 +8,14 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
+import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.SSProduct;
 import se.swedsoft.bookkeeping.data.SSProductRow;
 import se.swedsoft.bookkeeping.data.SSSupplier;
 import se.swedsoft.bookkeeping.data.common.SSDefaultAccount;
 import se.swedsoft.bookkeeping.data.common.SSTaxCode;
 import se.swedsoft.bookkeeping.data.common.SSUnit;
+import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
 import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.data.system.SSProductContext;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
@@ -65,6 +67,31 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
 
         BigDecimal iDecimal = new BigDecimal(iNormalized);
         return iDecimal.movePointRight(1).setScale(0, RoundingMode.HALF_UP).intValue();
+    }
+
+    private static SSTaxCode taxCodeFromRate(String iValue) {
+        if (iValue == null) {
+            return SSTaxCode.TAXRATE_0;
+        }
+        String iNormalized = iValue.replace("%", "").replace(',', '.').trim();
+        if (iNormalized.isEmpty()) {
+            return SSTaxCode.TAXRATE_0;
+        }
+
+        BigDecimal iRate;
+        try {
+            iRate = new BigDecimal(iNormalized);
+        } catch (NumberFormatException e) {
+            return SSTaxCode.decode(iValue);
+        }
+
+        for (SSTaxCode iCode : new SSTaxCode[] {SSTaxCode.TAXRATE_1, SSTaxCode.TAXRATE_2, SSTaxCode.TAXRATE_3}) {
+            SSNewCompany iCompany = SSCompanyYearContext.getCurrentCompany();
+            if (iCompany != null && iCompany.getTaxRate(iCode).filter(r -> r.compareTo(iRate) == 0).isPresent()) {
+                return iCode;
+            }
+        }
+        return SSTaxCode.TAXRATE_0;
     }
 
     /**
@@ -271,7 +298,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                     }
                     if (!iBlank && iColumns.containsKey(SSProductExporter.BESTALLNINGSPUNKT)
                             && iColumns.get(SSProductExporter.BESTALLNINGSPUNKT) == col) {
-                        iProduct.setOrderpoint(Integer.valueOf(iValue));
+                        iProduct.setOrderpoint(parseQuantityToTenths(iValue));
                     }
                     if (iColumns.containsKey(SSProductExporter.LAGERPLATS)
                             && iColumns.get(SSProductExporter.LAGERPLATS) == col) {
@@ -460,10 +487,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                         iValue = iTextProductAttList.item(0) == null
                                 ? null
                                 : iTextProductAttList.item(0).getNodeValue().trim();
-                        iProduct.setTaxCode(
-                                iValue == null
-                                        ? SSTaxCode.decode("0")
-                                        : SSTaxCode.decode(iValue));
+                        iProduct.setTaxCode(taxCodeFromRate(iValue));
                     }
 
                     iProductAttList = iProductElement.getElementsByTagName("PurchasePrice");
@@ -571,6 +595,16 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                         iProduct.setStockProduct(Boolean.parseBoolean(iValue));
                     }
 
+                    iProductAttList = iProductElement.getElementsByTagName("WholeNumber");
+                    iFirstProductAttElement = (Element) iProductAttList.item(0);
+                    if (iFirstProductAttElement != null) {
+                        iTextProductAttList = iFirstProductAttElement.getChildNodes();
+                        iValue = iTextProductAttList.item(0) == null
+                                ? null
+                                : iTextProductAttList.item(0).getNodeValue().trim();
+                        iProduct.setOnlyWholeQuantity(Boolean.parseBoolean(iValue));
+                    }
+
                     iProductAttList = iProductElement.getElementsByTagName(
                             "WarehouseLocation");
                     iFirstProductAttElement = (Element) iProductAttList.item(0);
@@ -589,8 +623,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                         iValue = iTextProductAttList.item(0) == null
                                 ? null
                                 : iTextProductAttList.item(0).getNodeValue().trim();
-                        iProduct.setOrderpoint(
-                                iValue == null ? null : Integer.parseInt(iValue));
+                        iProduct.setOrderpoint(parseQuantityToTenths(iValue));
                     }
 
                     iProductAttList = iProductElement.getElementsByTagName("OrderCount");
@@ -601,6 +634,18 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                                 ? null
                                 : iTextProductAttList.item(0).getNodeValue().trim();
                         iProduct.setOrdercount(parseQuantityToTenths(iValue));
+                    }
+
+                    iProductAttList = iProductElement.getElementsByTagName("StockPrice");
+                    iFirstProductAttElement = (Element) iProductAttList.item(0);
+                    if (iFirstProductAttElement != null) {
+                        iTextProductAttList = iFirstProductAttElement.getChildNodes();
+                        iValue = iTextProductAttList.item(0) == null
+                                ? null
+                                : iTextProductAttList.item(0).getNodeValue().trim();
+                        iProduct.setStockPrice(iValue == null || iValue.isEmpty()
+                                ? new BigDecimal("0.0")
+                                : new BigDecimal(iValue));
                     }
 
                     iProductAttList = iProductElement.getElementsByTagName(
@@ -622,6 +667,17 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                                 ? null
                                 : iTextProductAttList.item(0).getNodeValue().trim();
                         iProduct.setSupplier(getSupplier(iValue));
+                    }
+
+                    iProductAttList = iProductElement.getElementsByTagName(
+                            "SvProductDescription");
+                    iFirstProductAttElement = (Element) iProductAttList.item(0);
+                    if (iFirstProductAttElement != null) {
+                        iTextProductAttList = iFirstProductAttElement.getChildNodes();
+                        iValue = iTextProductAttList.item(0) == null
+                                ? null
+                                : iTextProductAttList.item(0).getNodeValue().trim();
+                        iProduct.setDescription(Locale.forLanguageTag("sv"), iValue);
                     }
 
                     iProductAttList = iProductElement.getElementsByTagName(

@@ -161,7 +161,9 @@ public class SSProductExporter {
             setStringCell(iRow, 9, iMainsupplier == null ? "" : iMainsupplier.getNumber());
             setStringCell(iRow, 10, iProduct.getSupplierProductNr());
             setNumberCell(iRow, 11,
-                    iProduct.getOrderpoint() == null ? 0 : iProduct.getOrderpoint());
+                    iProduct.getOrderpoint() == null
+                            ? BigDecimal.ZERO
+                            : BigDecimal.valueOf(iProduct.getOrderpoint(), 1));
 
             setStringCell(iRow, 12, iProduct.getWarehouseLocation());
             setNumberCell(iRow, 13, BigDecimal.valueOf(iStock.getQuantity(iProduct), 1));
@@ -226,7 +228,9 @@ public class SSProductExporter {
             iSubElement = iXmlDoc.createElementNS(null, "TaxRate");
             iElement.appendChild(iSubElement);
             iNode = createTextNode(iXmlDoc,
-                    iProduct.getTaxRate().map(Object::toString).orElse(""));
+                    iProduct.getTaxRate().map(r -> r.stripTrailingZeros().toPlainString())
+                            .orElse(iProduct.getTaxCode() == se.swedsoft.bookkeeping.data.common.SSTaxCode.TAXRATE_0
+                                    ? "0" : ""));
             iSubElement.appendChild(iNode);
 
             iSubElement = iXmlDoc.createElementNS(null, "PurchasePrice");
@@ -285,6 +289,11 @@ public class SSProductExporter {
             iNode = createTextNode(iXmlDoc, Boolean.toString(iProduct.isStockProduct()));
             iSubElement.appendChild(iNode);
 
+            iSubElement = iXmlDoc.createElementNS(null, "WholeNumber");
+            iElement.appendChild(iSubElement);
+            iNode = createTextNode(iXmlDoc, Boolean.toString(iProduct.isOnlyWholeQuantity()));
+            iSubElement.appendChild(iNode);
+
             iSubElement = iXmlDoc.createElementNS(null, "WarehouseLocation");
             iElement.appendChild(iSubElement);
             iNode = createTextNode(iXmlDoc, iProduct.getWarehouseLocation());
@@ -292,13 +301,18 @@ public class SSProductExporter {
 
             iSubElement = iXmlDoc.createElementNS(null, "OrderPoint");
             iElement.appendChild(iSubElement);
-            iNode = createTextNode(iXmlDoc,
-                    iProduct.getOrderpoint() == null ? "" : iProduct.getOrderpoint().toString());
+            iNode = createTextNode(iXmlDoc, tenthsToDecimalString(iProduct.getOrderpoint()));
             iSubElement.appendChild(iNode);
 
             iSubElement = iXmlDoc.createElementNS(null, "OrderCount");
             iElement.appendChild(iSubElement);
             iNode = createTextNode(iXmlDoc, tenthsToDecimalString(iProduct.getOrdercount()));
+            iSubElement.appendChild(iNode);
+
+            iSubElement = iXmlDoc.createElementNS(null, "StockPrice");
+            iElement.appendChild(iSubElement);
+            iNode = createTextNode(iXmlDoc,
+                    iProduct.getStockPrice() == null ? "" : iProduct.getStockPrice().toString());
             iSubElement.appendChild(iNode);
 
             iSubElement = iXmlDoc.createElementNS(null, "Supplier");
@@ -309,6 +323,11 @@ public class SSProductExporter {
             iSubElement = iXmlDoc.createElementNS(null, "SupplierProductNo");
             iElement.appendChild(iSubElement);
             iNode = createTextNode(iXmlDoc, iProduct.getSupplierProductNr());
+            iSubElement.appendChild(iNode);
+
+            iSubElement = iXmlDoc.createElementNS(null, "SvProductDescription");
+            iElement.appendChild(iSubElement);
+            iNode = createTextNode(iXmlDoc, iProduct.getDescription(Locale.forLanguageTag("sv")).orElse(null));
             iSubElement.appendChild(iNode);
 
             iSubElement = iXmlDoc.createElementNS(null, "EnProductDescription");

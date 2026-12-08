@@ -2,6 +2,7 @@ package se.swedsoft.bookkeeping.gui.product.panel;
 
 
 import se.swedsoft.bookkeeping.calc.math.SSProductMath;
+import se.swedsoft.bookkeeping.calc.math.SSProductQuantityValidator;
 import se.swedsoft.bookkeeping.data.*;
 import se.swedsoft.bookkeeping.data.common.SSDefaultAccount;
 import se.swedsoft.bookkeeping.data.common.SSTaxCode;
@@ -30,6 +31,8 @@ import se.swedsoft.bookkeeping.gui.util.table.SSTableSearchable;
 import se.swedsoft.bookkeeping.gui.util.table.editors.SSProductCellEditor;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.text.DefaultFormatterFactory;
 import javax.swing.text.NumberFormatter;
 import java.awt.*;
@@ -84,9 +87,9 @@ public class SSProductPanel {
 
     private JCheckBox iOnlyWholeQuantity;
 
-    private SSIntegerTextField iOrderpoint;
+    private SSBigDecimalTextField iOrderpoint;
 
-    private SSIntegerTextField iOrdercount;
+    private SSBigDecimalTextField iOrdercount;
 
     private JTextField iWarehouseLocation;
 
@@ -159,8 +162,8 @@ public class SSProductPanel {
         iSupplier.setModel(SSSupplierTableModel.getDropDownModel());
         iSupplier.setSearchColumns(0);
 
-        iOrderpoint.setValue(0);
-        iOrdercount.setValue(0);
+        iOrderpoint.setValue(BigDecimal.ZERO);
+        iOrdercount.setValue(BigDecimal.ZERO);
 
         iSellingAccount.setModel(SSAccountTableModel.getDropDownModel());
         iSellingAccount.setSearchColumns(0);
@@ -255,9 +258,29 @@ public class SSProductPanel {
 
         iInputVerifier.add(iProductNr);
         iInputVerifier.add(iUnitprice);
-        iInputVerifier.addListener((iVerifier, iValid) -> iButtonPanel.getOkButton().setEnabled(iValid));
+        iInputVerifier.addListener((iVerifier, iValid) -> updateOkButtonState());
 
-        iDescriptions.addLocale(Locale.forLanguageTag("se"), "Svenska:");
+        DocumentListener iQuantityListener = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                updateOkButtonState();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                updateOkButtonState();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                updateOkButtonState();
+            }
+        };
+        iOrderpoint.getDocument().addDocumentListener(iQuantityListener);
+        iOrdercount.getDocument().addDocumentListener(iQuantityListener);
+        iOnlyWholeQuantity.addActionListener(e -> updateOkButtonState());
+
+        iDescriptions.addLocale(Locale.forLanguageTag("sv"), "Svenska:");
         iDescriptions.addLocale(Locale.forLanguageTag("en"), "Engelska:");
 
         NumberFormat iFormat = NumberFormat.getNumberInstance();
@@ -283,7 +306,32 @@ public class SSProductPanel {
      * @return {@code true} when current input passes validation
      */
     public boolean isValid() {
-        return iInputVerifier.isValid();
+        return iInputVerifier.isValid() && isQuantityValid(iOrderpoint) && isQuantityValid(iOrdercount);
+    }
+
+    /**
+     * Checks that a quantity field holds a whole number when the product only accepts whole quantities.
+     *
+     * @param pField the order point or order count field
+     * @return {@code true} when the value is allowed for the product
+     */
+    private boolean isQuantityValid(SSBigDecimalTextField pField) {
+        if (!iOnlyWholeQuantity.isSelected()) {
+            return true;
+        }
+        BigDecimal iValue = pField.getValue();
+        return iValue == null
+                || SSProductQuantityValidator.isWholeQuantity(SSQuantityPresentationUtil.toStoredTenths(iValue));
+    }
+
+    private void updateOkButtonState() {
+        boolean iOrderpointValid = isQuantityValid(iOrderpoint);
+        boolean iOrdercountValid = isQuantityValid(iOrdercount);
+
+        iOrderpoint.setForeground(iOrderpointValid ? Color.BLACK : Color.RED);
+        iOrdercount.setForeground(iOrdercountValid ? Color.BLACK : Color.RED);
+        iButtonPanel.getOkButton().setEnabled(
+                iInputVerifier.isValid() && iOrderpointValid && iOrdercountValid);
     }
 
     /**
@@ -326,8 +374,8 @@ public class SSProductPanel {
         iExpired.setSelected(iProduct.isExpired());
         iStockGoods.setSelected(iProduct.isStockProduct());
         iOnlyWholeQuantity.setSelected(iProduct.isOnlyWholeQuantity());
-        iOrderpoint.setValue(iProduct.getOrderpoint());
-        iOrdercount.setValue(iProduct.getOrdercount());
+        iOrderpoint.setValue(SSQuantityPresentationUtil.toDisplayQuantity(iProduct.getOrderpoint()));
+        iOrdercount.setValue(SSQuantityPresentationUtil.toDisplayQuantity(iProduct.getOrdercount()));
         iWarehouseLocation.setText(iProduct.getWarehouseLocation());
         iSupplierProductNr.setText(iProduct.getSupplierProductNr());
         iSupplier.setSelected(iProduct.getSupplier(SSPurchaseContext.getSuppliers()));
@@ -400,9 +448,9 @@ public class SSProductPanel {
         iProduct.setStockProduct(iStockGoods.isSelected());
         iProduct.setOnlyWholeQuantity(iOnlyWholeQuantity.isSelected());
         // beställningsantal
-        iProduct.setOrdercount(iOrdercount.getValue());
+        iProduct.setOrdercount(SSQuantityPresentationUtil.toStoredTenths(iOrdercount.getValue()));
         // Beställningspunkt
-        iProduct.setOrderpoint(iOrderpoint.getValue());
+        iProduct.setOrderpoint(SSQuantityPresentationUtil.toStoredTenths(iOrderpoint.getValue()));
         iProduct.setWarehouseLocation(iWarehouseLocation.getText());
         iProduct.setSupplierProductNr(iSupplierProductNr.getText());
         iProduct.setSupplier(iSupplier.getSelected());

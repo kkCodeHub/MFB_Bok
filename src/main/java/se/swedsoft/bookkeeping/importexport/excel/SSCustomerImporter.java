@@ -800,6 +800,17 @@ public class SSCustomerImporter {
 
                     iCustomer.setDeliveryAddress(iDeliveryAddress);
 
+                    // Kommentar
+                    iCustomerAttList = iCustomerElement.getElementsByTagName("Comment");
+                    iFirstCustomerAttElement = (Element) iCustomerAttList.item(0);
+                    if (iFirstCustomerAttElement != null) {
+                        iTextCustomerAttList = iFirstCustomerAttElement.getChildNodes();
+                        iValue = iTextCustomerAttList.item(0) == null
+                                ? ""
+                                : iTextCustomerAttList.item(0).getNodeValue().trim();
+                        iCustomer.setComment(SSCustomer.limitComment(iValue));
+                    }
+
                     // Dölj enhetspris på följesedel
                     iCustomerAttList = iCustomerElement.getElementsByTagName(
                             "HideUnitPrice");

@@ -477,7 +477,7 @@
                     </constraints>
                     <properties/>
                   </component>
-                  <component id="869a" class="se.swedsoft.bookkeeping.gui.util.components.SSIntegerTextField" binding="iOrderpoint">
+                  <component id="869a" class="se.swedsoft.bookkeeping.gui.util.components.SSBigDecimalTextField" binding="iOrderpoint">
                     <constraints>
                       <grid row="1" column="1" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="8" fill="0" indent="0" use-parent-layout="false">
                         <preferred-size width="150" height="-1"/>
@@ -485,9 +485,10 @@
                     </constraints>
                     <properties>
                       <horizontalAlignment value="2"/>
+                      <fractionDigits value="1"/>
                     </properties>
                   </component>
-                  <component id="32374" class="se.swedsoft.bookkeeping.gui.util.components.SSIntegerTextField" binding="iOrdercount">
+                  <component id="32374" class="se.swedsoft.bookkeeping.gui.util.components.SSBigDecimalTextField" binding="iOrdercount">
                     <constraints>
                       <grid row="2" column="1" row-span="1" col-span="1" vsize-policy="3" hsize-policy="7" anchor="8" fill="0" indent="0" use-parent-layout="false">
                         <preferred-size width="150" height="-1"/>
@@ -495,6 +496,7 @@
                     </constraints>
                     <properties>
                       <horizontalAlignment value="2"/>
+                      <fractionDigits value="1"/>
                     </properties>
                   </component>
                   <component id="13942" class="javax.swing.JLabel">

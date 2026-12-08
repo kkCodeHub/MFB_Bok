@@ -19,6 +19,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -139,6 +140,31 @@ class SSProductV2IntegrationTest {
 
         SSProductContext.deleteProduct(fetched.get());
         SSProductContext.deleteProduct(component);
+    }
+
+    @Test
+    void shouldPersistLocalizedDescriptionsInSchemaV2() {
+        SSProduct p = new SSProduct();
+        p.setNumber("P-V2-LOC");
+        p.setDescription("Localized Product");
+        p.setDescription(Locale.forLanguageTag("sv"), "Svensk beskrivning");
+        p.setDescription(Locale.forLanguageTag("en"), "English description");
+        SSProductContext.addProduct(p);
+        se.swedsoft.bookkeeping.data.system.SSEventTriggerSyncContext.clearCachedLists();
+
+        SSProduct fetched = SSProductContext.getProduct("P-V2-LOC");
+        assertThat(fetched).isNotNull();
+        assertThat(fetched.getDescription(Locale.forLanguageTag("sv"))).contains("Svensk beskrivning");
+        assertThat(fetched.getDescription(Locale.forLanguageTag("en"))).contains("English description");
+
+        fetched.setDescription(Locale.forLanguageTag("en"), "Updated description");
+        SSProductContext.updateProduct(fetched);
+        se.swedsoft.bookkeeping.data.system.SSEventTriggerSyncContext.clearCachedLists();
+
+        SSProduct updated = SSProductContext.getProduct("P-V2-LOC");
+        assertThat(updated.getDescription(Locale.forLanguageTag("en"))).contains("Updated description");
+
+        SSProductContext.deleteProduct(updated);
     }
 
     private static Integer createCompany(String name) throws Exception {

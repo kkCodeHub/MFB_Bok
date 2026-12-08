@@ -16,6 +16,7 @@ import java.sql.Statement;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -33,6 +34,8 @@ public class V2ProductRepository {
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(V2ProductRepository.class);
+    private static final Locale LOCALE_SV = Locale.forLanguageTag("sv");
+    private static final Locale LOCALE_EN = Locale.forLanguageTag("en");
 
     private final Connection connection;
     private final Supplier<SSNewCompany> currentCompanySupplier;
@@ -155,10 +158,10 @@ public class V2ProductRepository {
 
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO tbl_product(" +
-                            "number,companyid,description,unitprice,tax_code,warehouse_location," +
-                            "orderpoint,ordercount,purchase_price,stock_price,freight,supplier_nr," +
+                            "number,companyid,description,description_sv,description_en,unitprice,tax_code," +
+                            "warehouse_location,orderpoint,ordercount,purchase_price,stock_price,freight,supplier_nr," +
                             "supplier_product_nr,expired,stock_goods,only_whole_quantity,unit,weight,volume,project_number" +
-                            ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     Statement.RETURN_GENERATED_KEYS)) {
 
                 bindProductV2(statement, product, currentCompany.getId());
@@ -198,13 +201,15 @@ public class V2ProductRepository {
         try {
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE tbl_product SET " +
-                            "description=?,unitprice=?,tax_code=?,warehouse_location=?,orderpoint=?," +
+                            "description=?,description_sv=?,description_en=?,unitprice=?,tax_code=?,warehouse_location=?,orderpoint=?," +
                             "ordercount=?,purchase_price=?,stock_price=?,freight=?,supplier_nr=?," +
                             "supplier_product_nr=?,expired=?,stock_goods=?,only_whole_quantity=?,unit=?,weight=?,volume=?," +
                             "project_number=? WHERE number=? AND companyid=?")) {
 
                 int i = 1;
                 statement.setObject(i++, product.getDescription());
+                statement.setObject(i++, product.getDescription(LOCALE_SV).orElse(null));
+                statement.setObject(i++, product.getDescription(LOCALE_EN).orElse(null));
                 statement.setObject(i++, product.getSellingPrice());
                 statement.setObject(i++, product.getTaxCode() == null ? null : product.getTaxCode().name());
                 statement.setObject(i++, product.getWarehouseLocation());
@@ -275,6 +280,8 @@ public class V2ProductRepository {
         statement.setObject(i++, product.getNumber());
         statement.setObject(i++, companyId);
         statement.setObject(i++, product.getDescription());
+        statement.setObject(i++, product.getDescription(LOCALE_SV).orElse(null));
+        statement.setObject(i++, product.getDescription(LOCALE_EN).orElse(null));
         statement.setObject(i++, product.getSellingPrice());
         statement.setObject(i++, product.getTaxCode() == null ? null : product.getTaxCode().name());
         statement.setObject(i++, product.getWarehouseLocation());
@@ -374,6 +381,8 @@ public class V2ProductRepository {
 
         product.setNumber(resultSet.getString("number"));
         product.setDescription(resultSet.getString("description"));
+        product.setDescription(LOCALE_SV, resultSet.getString("description_sv"));
+        product.setDescription(LOCALE_EN, resultSet.getString("description_en"));
         product.setSellingPrice(resultSet.getBigDecimal("unitprice"));
 
         String taxCode = resultSet.getString("tax_code");
