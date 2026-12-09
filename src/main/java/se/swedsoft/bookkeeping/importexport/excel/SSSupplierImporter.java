@@ -3,8 +3,18 @@ package se.swedsoft.bookkeeping.importexport.excel;
 
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
 import se.swedsoft.bookkeeping.calc.math.SSSupplierMath;
+import se.swedsoft.bookkeeping.data.SSAddress;
 import se.swedsoft.bookkeeping.data.SSSupplier;
+import se.swedsoft.bookkeeping.data.common.SSCurrency;
+import se.swedsoft.bookkeeping.data.common.SSDeliveryTerm;
+import se.swedsoft.bookkeeping.data.common.SSDeliveryWay;
+import se.swedsoft.bookkeeping.data.common.SSPaymentTerm;
 import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.util.SSBundle;
@@ -17,6 +27,8 @@ import se.swedsoft.bookkeeping.importexport.excel.util.SSExcelWorkbookReader;
 import se.swedsoft.bookkeeping.importexport.util.SSImportException;
 
 import javax.swing.*;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -361,6 +373,187 @@ public class SSSupplierImporter {
         }
 
         return iDialog.showDialog() == JOptionPane.OK_OPTION;
+    }
+
+    /**
+     * Imports suppliers from the configured XML file. Existing suppliers with the same number are replaced,
+     * new suppliers are added.
+     *
+     * @throws SSImportException if the file cannot be read or does not contain suppliers
+     */
+    public void doImport() throws SSImportException {
+        List<SSSupplier> iSuppliers = new LinkedList<>();
+
+        try {
+            Document iDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                    .parse(iFile);
+
+            iDoc.getDocumentElement().normalize();
+
+            if (!iDoc.getDocumentElement().getNodeName().equals("Suppliers")) {
+                throw new SSImportException("Filen innehåller inga leverantörer");
+            }
+
+            NodeList iSupplierList = iDoc.getElementsByTagName("Supplier");
+
+            if (iSupplierList.getLength() == 0) {
+                throw new SSImportException("Filen innehåller inga leverantörer");
+            }
+
+            for (int i = 0; i < iSupplierList.getLength(); i++) {
+                Node iSupplierNode = iSupplierList.item(i);
+
+                if (iSupplierNode.getNodeType() != Node.ELEMENT_NODE) {
+                    continue;
+                }
+                Element iElement = (Element) iSupplierNode;
+                SSSupplier iSupplier = new SSSupplier();
+                SSAddress iAddress = new SSAddress();
+                String iValue;
+
+                if ((iValue = getValue(iElement, "SupplierNo")) != null) {
+                    iSupplier.setNumber(iValue);
+                }
+                if ((iValue = getValue(iElement, "SupplierName")) != null) {
+                    iSupplier.setName(iValue);
+                }
+                if ((iValue = getValue(iElement, "OurContactPerson")) != null) {
+                    iSupplier.setOurContact(iValue);
+                }
+                if ((iValue = getValue(iElement, "YourContactPerson")) != null) {
+                    iSupplier.setYourContact(iValue);
+                }
+                if ((iValue = getValue(iElement, "CurrencyCode")) != null) {
+                    iSupplier.setCurrency(getCurrency(iValue));
+                }
+                if ((iValue = getValue(iElement, "PaymentTerms")) != null) {
+                    iSupplier.setPaymentTerm(getPaymentTerm(iValue));
+                }
+                if ((iValue = getValue(iElement, "DeliveryTerms")) != null) {
+                    iSupplier.setDeliveryTerm(getDeliveryTerm(iValue));
+                }
+                if ((iValue = getValue(iElement, "DeliveryMethod")) != null) {
+                    iSupplier.setDeliveryWay(getDeliveryWay(iValue));
+                }
+                if ((iValue = getValue(iElement, "Email")) != null) {
+                    iSupplier.setEMail(iValue);
+                }
+                if ((iValue = getValue(iElement, "CompanyNo")) != null) {
+                    iSupplier.setRegistrationNumber(iValue);
+                }
+                if ((iValue = getValue(iElement, "Telefax")) != null) {
+                    iSupplier.setTelefax(iValue);
+                }
+                if ((iValue = getValue(iElement, "Telephone")) != null) {
+                    iSupplier.setPhone1(iValue);
+                }
+                if ((iValue = getValue(iElement, "Telephone2")) != null) {
+                    iSupplier.setPhone2(iValue);
+                }
+                if ((iValue = getValue(iElement, "BgNo")) != null) {
+                    iSupplier.setBankGiro(iValue);
+                }
+                if ((iValue = getValue(iElement, "PgNo")) != null) {
+                    iSupplier.setPlusGiro(iValue);
+                }
+                if ((iValue = getValue(iElement, "Homepage")) != null) {
+                    iSupplier.setHomepage(iValue);
+                }
+                if ((iValue = getValue(iElement, "OurCustomerNo")) != null) {
+                    iSupplier.setOurCustomerNr(iValue);
+                }
+                if ((iValue = getValue(iElement, "OutpaymentNumber")) != null) {
+                    try {
+                        iSupplier.setOutpaymentNumber(iValue.isEmpty() ? null : Integer.valueOf(iValue));
+                    } catch (NumberFormatException e) {
+                        throw new SSImportException("Ogiltigt utbetalningsnummer: " + iValue);
+                    }
+                }
+                if ((iValue = getValue(iElement, "AddressName")) != null) {
+                    iAddress.setName(iValue);
+                }
+                if ((iValue = getValue(iElement, "AddressAddress1")) != null) {
+                    iAddress.setAddress1(iValue);
+                }
+                if ((iValue = getValue(iElement, "AddressAddress2")) != null) {
+                    iAddress.setAddress2(iValue);
+                }
+                if ((iValue = getValue(iElement, "AddressPostCode")) != null) {
+                    iAddress.setZipCode(iValue);
+                }
+                if ((iValue = getValue(iElement, "AddressPostOffice")) != null) {
+                    iAddress.setCity(iValue);
+                }
+                if ((iValue = getValue(iElement, "AddressCountry")) != null) {
+                    iAddress.setCountry(iValue);
+                }
+                iSupplier.setAddress(iAddress);
+
+                if ((iValue = getValue(iElement, "Comment")) != null) {
+                    iSupplier.setComment(SSSupplier.limitComment(iValue));
+                }
+
+                iSuppliers.add(iSupplier);
+            }
+
+            for (SSSupplier iSupplier : iSuppliers) {
+                if (se.swedsoft.bookkeeping.data.system.SSPurchaseContext.getSuppliers().contains(iSupplier)) {
+                    se.swedsoft.bookkeeping.data.system.SSPurchaseContext.updateSupplier(iSupplier);
+                } else {
+                    se.swedsoft.bookkeeping.data.system.SSPurchaseContext.addSupplier(iSupplier);
+                }
+            }
+
+        } catch (ParserConfigurationException | SAXException | IOException e) {
+            throw new SSImportException(e.getMessage());
+        }
+    }
+
+    private String getValue(Element pElement, String pTag) {
+        Element iChild = (Element) pElement.getElementsByTagName(pTag).item(0);
+
+        if (iChild == null) {
+            return null;
+        }
+        Node iText = iChild.getFirstChild();
+
+        return iText == null ? "" : iText.getNodeValue().trim();
+    }
+
+    private SSCurrency getCurrency(String iName) {
+        for (SSCurrency iCurrency : se.swedsoft.bookkeeping.data.system.SSMasterdataContext.getCurrencies()) {
+            if (iCurrency.getName().equals(iName)) {
+                return iCurrency;
+            }
+        }
+        return null;
+    }
+
+    private SSPaymentTerm getPaymentTerm(String iName) {
+        for (SSPaymentTerm iPaymentTerm : se.swedsoft.bookkeeping.data.system.SSMasterdataContext.getPaymentTerms()) {
+            if (iPaymentTerm.getName().equals(iName)) {
+                return iPaymentTerm;
+            }
+        }
+        return null;
+    }
+
+    private SSDeliveryTerm getDeliveryTerm(String iName) {
+        for (SSDeliveryTerm iDeliveryTerm : se.swedsoft.bookkeeping.data.system.SSMasterdataContext.getDeliveryTerms()) {
+            if (iDeliveryTerm.getName().equals(iName)) {
+                return iDeliveryTerm;
+            }
+        }
+        return null;
+    }
+
+    private SSDeliveryWay getDeliveryWay(String iName) {
+        for (SSDeliveryWay iDeliveryWay : se.swedsoft.bookkeeping.data.system.SSMasterdataContext.getDeliveryWays()) {
+            if (iDeliveryWay.getName().equals(iName)) {
+                return iDeliveryWay;
+            }
+        }
+        return null;
     }
 
     @Override

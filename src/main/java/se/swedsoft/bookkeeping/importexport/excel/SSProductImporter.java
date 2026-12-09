@@ -69,6 +69,26 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
         return iDecimal.movePointRight(1).setScale(0, RoundingMode.HALF_UP).intValue();
     }
 
+    /**
+     * Rounds order point and order count to whole units when the product only allows whole quantities.
+     *
+     * @param pProduct imported product
+     */
+    static void adjustToWholeQuantity(SSProduct pProduct) {
+        if (!pProduct.isOnlyWholeQuantity()) {
+            return;
+        }
+        pProduct.setOrderpoint(roundToWholeTenths(pProduct.getOrderpoint()));
+        pProduct.setOrdercount(roundToWholeTenths(pProduct.getOrdercount()));
+    }
+
+    private static Integer roundToWholeTenths(Integer pTenths) {
+        if (pTenths == null) {
+            return null;
+        }
+        return BigDecimal.valueOf(pTenths, 1).setScale(0, RoundingMode.HALF_UP).intValue() * 10;
+    }
+
     private static SSTaxCode taxCodeFromRate(String iValue) {
         if (iValue == null) {
             return SSTaxCode.TAXRATE_0;
@@ -135,7 +155,9 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                             List<SSProduct> iExistingProducts = SSProductContext.getProducts();
 
                             for (SSProduct iProduct : iNewProducts) {
-                                if (!iExistingProducts.contains(iProduct)) {
+                                if (iExistingProducts.contains(iProduct)) {
+                                    SSProductContext.updateProduct(iProduct);
+                                } else {
                                     SSProductContext.addProduct(iProduct);
                                 }
                             }
@@ -193,6 +215,18 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                     this.iColumns.put(SSProductExporter.DISPONIBELT, iIndex);
                 } else if (iName.equalsIgnoreCase(SSProductExporter.LAGERPRIS)) {
                     this.iColumns.put(SSProductExporter.LAGERPRIS, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.UTGATT)) {
+                    this.iColumns.put(SSProductExporter.UTGATT, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.LAGERVARA)) {
+                    this.iColumns.put(SSProductExporter.LAGERVARA, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.HELA_ANTAL)) {
+                    this.iColumns.put(SSProductExporter.HELA_ANTAL, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.BESTALLNINGSANTAL)) {
+                    this.iColumns.put(SSProductExporter.BESTALLNINGSANTAL, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.SVENSK_TEXT)) {
+                    this.iColumns.put(SSProductExporter.SVENSK_TEXT, iIndex);
+                } else if (iName.equalsIgnoreCase(SSProductExporter.ENGELSK_TEXT)) {
+                    this.iColumns.put(SSProductExporter.ENGELSK_TEXT, iIndex);
                 } else {
                     throw new SSImportException("Ogiltigt kolumnnamn i importfilen: %s",
                             iName);
@@ -200,6 +234,37 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
             }
             iIndex++;
         }
+    }
+
+    private static boolean parseYesNo(String pValue) {
+        if (pValue == null) {
+            return false;
+        }
+        String iValue = pValue.trim();
+
+        return iValue.equalsIgnoreCase(SSProductExporter.JA) || iValue.equalsIgnoreCase("true")
+                || iValue.equalsIgnoreCase("yes") || iValue.equals("1");
+    }
+
+    /**
+     * Creates the product for a row; an existing product with the same number is copied so that
+     * columns missing in the file keep their current values.
+     */
+    private SSProduct createProductForRow(List<SSExcelCell> pCells) {
+        Integer iNumberColumn = iColumns.get(SSProductExporter.PRODUKTNUMMER);
+
+        if (iNumberColumn != null && iNumberColumn < pCells.size()) {
+            String iNumber = pCells.get(iNumberColumn).getString();
+
+            if (iNumber != null && !iNumber.isBlank()) {
+                SSProduct iExisting = getProduct(iNumber.trim());
+
+                if (iExisting != null) {
+                    return new SSProduct(iExisting);
+                }
+            }
+        }
+        return new SSProduct();
     }
 
     /**
@@ -230,7 +295,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
 
             List<SSExcelCell> iCells = iRow.getCells();
 
-            SSProduct iProduct = new SSProduct();
+            SSProduct iProduct = createProductForRow(iCells);
 
             // Get the cell
             for (int col = 0; col < iCells.size(); col++) {
@@ -308,6 +373,30 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                             && iColumns.get(SSProductExporter.LAGERPRIS) == col) {
                         iProduct.setStockPrice((BigDecimal) iFormat.parse(iValue));
                     }
+                    if (iColumns.containsKey(SSProductExporter.UTGATT)
+                            && iColumns.get(SSProductExporter.UTGATT) == col) {
+                        iProduct.setExpired(parseYesNo(iValue));
+                    }
+                    if (iColumns.containsKey(SSProductExporter.LAGERVARA)
+                            && iColumns.get(SSProductExporter.LAGERVARA) == col) {
+                        iProduct.setStockProduct(parseYesNo(iValue));
+                    }
+                    if (iColumns.containsKey(SSProductExporter.HELA_ANTAL)
+                            && iColumns.get(SSProductExporter.HELA_ANTAL) == col) {
+                        iProduct.setOnlyWholeQuantity(parseYesNo(iValue));
+                    }
+                    if (!iBlank && iColumns.containsKey(SSProductExporter.BESTALLNINGSANTAL)
+                            && iColumns.get(SSProductExporter.BESTALLNINGSANTAL) == col) {
+                        iProduct.setOrdercount(parseQuantityToTenths(iValue));
+                    }
+                    if (iColumns.containsKey(SSProductExporter.SVENSK_TEXT)
+                            && iColumns.get(SSProductExporter.SVENSK_TEXT) == col) {
+                        iProduct.setDescription(Locale.forLanguageTag("sv"), iValue);
+                    }
+                    if (iColumns.containsKey(SSProductExporter.ENGELSK_TEXT)
+                            && iColumns.get(SSProductExporter.ENGELSK_TEXT) == col) {
+                        iProduct.setDescription(Locale.forLanguageTag("en"), iValue);
+                    }
 
                 } catch (ParseException | NumberFormatException e) {
                     LOG.error("Unexpected error", e);
@@ -324,6 +413,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                 }
 
             }
+            adjustToWholeQuantity(iProduct);
             if (iProduct.getNumber() != null && !iProduct.getNumber().isEmpty()) {
                 iProducts.add(iProduct);
             }
@@ -389,6 +479,24 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
         if (iColumns.containsKey(SSProductExporter.LAGERPRIS)) {
             sb.append("<li>").append(SSProductExporter.LAGERPRIS).append("</li>");
         }
+        if (iColumns.containsKey(SSProductExporter.UTGATT)) {
+            sb.append("<li>").append(SSProductExporter.UTGATT).append("</li>");
+        }
+        if (iColumns.containsKey(SSProductExporter.LAGERVARA)) {
+            sb.append("<li>").append(SSProductExporter.LAGERVARA).append("</li>");
+        }
+        if (iColumns.containsKey(SSProductExporter.HELA_ANTAL)) {
+            sb.append("<li>").append(SSProductExporter.HELA_ANTAL).append("</li>");
+        }
+        if (iColumns.containsKey(SSProductExporter.BESTALLNINGSANTAL)) {
+            sb.append("<li>").append(SSProductExporter.BESTALLNINGSANTAL).append("</li>");
+        }
+        if (iColumns.containsKey(SSProductExporter.SVENSK_TEXT)) {
+            sb.append("<li>").append(SSProductExporter.SVENSK_TEXT).append("</li>");
+        }
+        if (iColumns.containsKey(SSProductExporter.ENGELSK_TEXT)) {
+            sb.append("<li>").append(SSProductExporter.ENGELSK_TEXT).append("</li>");
+        }
 
         sb.append("</ul>");
         sb.append("F�ljande produkter kommer att importeras:<br>");
@@ -419,7 +527,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
         try {
             DocumentBuilderFactory iDocBuilderFactory = DocumentBuilderFactory.newInstance();
             DocumentBuilder iDocBuilder = iDocBuilderFactory.newDocumentBuilder();
-            Document iDoc = iDocBuilder.parse(iFile.getAbsolutePath());
+            Document iDoc = iDocBuilder.parse(iFile);
 
             iDoc.getDocumentElement().normalize();
 
@@ -738,6 +846,7 @@ public class SSProductImporter {    private static final Logger LOG = LoggerFact
                         iProduct.setParcelRows(iRows);
                     }
 
+                    adjustToWholeQuantity(iProduct);
                     iProducts.add(iProduct);
                 }
             }

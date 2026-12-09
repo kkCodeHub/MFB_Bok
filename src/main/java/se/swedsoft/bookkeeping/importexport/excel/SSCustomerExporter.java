@@ -50,8 +50,16 @@ public class SSCustomerExporter {
     public static final String EPOST = "Epost";
     public static final String KONTAKTPERSON = "Kontaktperson";
     public static final String ORGANISATIONSNUMMER = "Organisationsnummer";
+    public static final String VAT_NUMMER = "VAT-nummer";
     public static final String BANKGIRO = "Bankgiro";
     public static final String PLUSGIRO = "Plusgiro";
+    public static final String VALUTA = "Valuta";
+    public static final String BETALNINGSVILLKOR = "Betalningsvillkor";
+    public static final String LEVERANSVILLKOR = "Leveransvillkor";
+    public static final String LEVERANSSATT = "Leveranssätt";
+    public static final String KREDITGRANS = "Kreditgräns";
+    public static final String RABATT = "Rabatt";
+    public static final String KOMMENTAR = "Kommentar";
     public static final String FAKTURAADRESS_NAMN = "Fakturaadress.Namn";
     public static final String FAKTURAADRESS_ADRESS1 = "Fakturaadress.Adress1";
     public static final String FAKTURAADRESS_ADRESS2 = "Fakturaadress.Adress2";
@@ -130,20 +138,28 @@ public class SSCustomerExporter {
         setHeaderCell(iColumns, 5, EPOST, iHeaderStyle);
         setHeaderCell(iColumns, 6, KONTAKTPERSON, iHeaderStyle);
         setHeaderCell(iColumns, 7, ORGANISATIONSNUMMER, iHeaderStyle);
-        setHeaderCell(iColumns, 8, BANKGIRO, iHeaderStyle);
-        setHeaderCell(iColumns, 9, PLUSGIRO, iHeaderStyle);
-        setHeaderCell(iColumns, 10, FAKTURAADRESS_NAMN, iHeaderStyle);
-        setHeaderCell(iColumns, 11, FAKTURAADRESS_ADRESS1, iHeaderStyle);
-        setHeaderCell(iColumns, 12, FAKTURAADRESS_ADRESS2, iHeaderStyle);
-        setHeaderCell(iColumns, 13, FAKTURAADRESS_POSTNUMMER, iHeaderStyle);
-        setHeaderCell(iColumns, 14, FAKTURAADRESS_POSTORT, iHeaderStyle);
-        setHeaderCell(iColumns, 15, FAKTURAADRESS_LAND, iHeaderStyle);
-        setHeaderCell(iColumns, 16, LEVERANSADRESS_NAMN, iHeaderStyle);
-        setHeaderCell(iColumns, 17, LEVERANSADRESS_ADRESS1, iHeaderStyle);
-        setHeaderCell(iColumns, 18, LEVERANSADRESS_ADRESS2, iHeaderStyle);
-        setHeaderCell(iColumns, 19, LEVERANSADRESS_POSTNUMMER, iHeaderStyle);
-        setHeaderCell(iColumns, 20, LEVERANSADRESS_POSTORT, iHeaderStyle);
-        setHeaderCell(iColumns, 21, LEVERANSADRESS_LAND, iHeaderStyle);
+        setHeaderCell(iColumns, 8, VAT_NUMMER, iHeaderStyle);
+        setHeaderCell(iColumns, 9, BANKGIRO, iHeaderStyle);
+        setHeaderCell(iColumns, 10, PLUSGIRO, iHeaderStyle);
+        setHeaderCell(iColumns, 11, VALUTA, iHeaderStyle);
+        setHeaderCell(iColumns, 12, BETALNINGSVILLKOR, iHeaderStyle);
+        setHeaderCell(iColumns, 13, LEVERANSVILLKOR, iHeaderStyle);
+        setHeaderCell(iColumns, 14, LEVERANSSATT, iHeaderStyle);
+        setHeaderCell(iColumns, 15, KREDITGRANS, iHeaderStyle);
+        setHeaderCell(iColumns, 16, RABATT, iHeaderStyle);
+        setHeaderCell(iColumns, 17, KOMMENTAR, iHeaderStyle);
+        setHeaderCell(iColumns, 18, FAKTURAADRESS_NAMN, iHeaderStyle);
+        setHeaderCell(iColumns, 19, FAKTURAADRESS_ADRESS1, iHeaderStyle);
+        setHeaderCell(iColumns, 20, FAKTURAADRESS_ADRESS2, iHeaderStyle);
+        setHeaderCell(iColumns, 21, FAKTURAADRESS_POSTNUMMER, iHeaderStyle);
+        setHeaderCell(iColumns, 22, FAKTURAADRESS_POSTORT, iHeaderStyle);
+        setHeaderCell(iColumns, 23, FAKTURAADRESS_LAND, iHeaderStyle);
+        setHeaderCell(iColumns, 24, LEVERANSADRESS_NAMN, iHeaderStyle);
+        setHeaderCell(iColumns, 25, LEVERANSADRESS_ADRESS1, iHeaderStyle);
+        setHeaderCell(iColumns, 26, LEVERANSADRESS_ADRESS2, iHeaderStyle);
+        setHeaderCell(iColumns, 27, LEVERANSADRESS_POSTNUMMER, iHeaderStyle);
+        setHeaderCell(iColumns, 28, LEVERANSADRESS_POSTORT, iHeaderStyle);
+        setHeaderCell(iColumns, 29, LEVERANSADRESS_LAND, iHeaderStyle);
 
         int iRowIndex = 1;
         for (SSCustomer iCustomer : iCustomers) {
@@ -157,25 +173,39 @@ public class SSCustomerExporter {
             setStringCell(iRow, 5, iCustomer.getEMail());
             setStringCell(iRow, 6, iCustomer.getYourContactPerson());
             setStringCell(iRow, 7, iCustomer.getRegistrationNumber());
-            setStringCell(iRow, 8, iCustomer.getBankgiro());
-            setStringCell(iRow, 9, iCustomer.getPlusgiro());
+            setStringCell(iRow, 8, iCustomer.getVATNumber());
+            setStringCell(iRow, 9, iCustomer.getBankgiro());
+            setStringCell(iRow, 10, iCustomer.getPlusgiro());
+            setStringCell(iRow, 11, iCustomer.getInvoiceCurrency() == null
+                    ? "" : iCustomer.getInvoiceCurrency().getName());
+            setStringCell(iRow, 12, iCustomer.getPaymentTerm() == null
+                    ? "" : iCustomer.getPaymentTerm().getName());
+            setStringCell(iRow, 13, iCustomer.getDeliveryTerm() == null
+                    ? "" : iCustomer.getDeliveryTerm().getName());
+            setStringCell(iRow, 14, iCustomer.getDeliveryWay() == null
+                    ? "" : iCustomer.getDeliveryWay().getName());
+            setStringCell(iRow, 15, iCustomer.getCreditLimit() == null
+                    ? "" : iCustomer.getCreditLimit().toPlainString());
+            setStringCell(iRow, 16, iCustomer.getDiscount() == null
+                    ? "" : iCustomer.getDiscount().toPlainString());
+            setStringCell(iRow, 17, iCustomer.getComment());
 
-            setStringCell(iRow, 10, iCustomer.getInvoiceAddress().getName());
-            setStringCell(iRow, 11, iCustomer.getInvoiceAddress().getAddress1());
-            setStringCell(iRow, 12, iCustomer.getInvoiceAddress().getAddress2());
-            setStringCell(iRow, 13, iCustomer.getInvoiceAddress().getZipCode());
-            setStringCell(iRow, 14, iCustomer.getInvoiceAddress().getCity());
-            setStringCell(iRow, 15, iCustomer.getInvoiceAddress().getCountry());
+            setStringCell(iRow, 18, iCustomer.getInvoiceAddress().getName());
+            setStringCell(iRow, 19, iCustomer.getInvoiceAddress().getAddress1());
+            setStringCell(iRow, 20, iCustomer.getInvoiceAddress().getAddress2());
+            setStringCell(iRow, 21, iCustomer.getInvoiceAddress().getZipCode());
+            setStringCell(iRow, 22, iCustomer.getInvoiceAddress().getCity());
+            setStringCell(iRow, 23, iCustomer.getInvoiceAddress().getCountry());
 
-            setStringCell(iRow, 16, iCustomer.getDeliveryAddress().getName());
-            setStringCell(iRow, 17, iCustomer.getDeliveryAddress().getAddress1());
-            setStringCell(iRow, 18, iCustomer.getDeliveryAddress().getAddress2());
-            setStringCell(iRow, 19, iCustomer.getDeliveryAddress().getZipCode());
-            setStringCell(iRow, 20, iCustomer.getDeliveryAddress().getCity());
-            setStringCell(iRow, 21, iCustomer.getDeliveryAddress().getCountry());
+            setStringCell(iRow, 24, iCustomer.getDeliveryAddress().getName());
+            setStringCell(iRow, 25, iCustomer.getDeliveryAddress().getAddress1());
+            setStringCell(iRow, 26, iCustomer.getDeliveryAddress().getAddress2());
+            setStringCell(iRow, 27, iCustomer.getDeliveryAddress().getZipCode());
+            setStringCell(iRow, 28, iCustomer.getDeliveryAddress().getCity());
+            setStringCell(iRow, 29, iCustomer.getDeliveryAddress().getCountry());
         }
 
-        for (int i = 0; i <= 21; i++) {
+        for (int i = 0; i <= 29; i++) {
             pSheet.autoSizeColumn(i);
         }
     }

@@ -6,6 +6,11 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import se.swedsoft.bookkeeping.data.SSAddress;
 import se.swedsoft.bookkeeping.data.SSSupplier;
 import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.importexport.excel.util.SSWritableExcelRow;
@@ -13,10 +18,21 @@ import se.swedsoft.bookkeeping.importexport.excel.util.SSWritableExcelSheet;
 import se.swedsoft.bookkeeping.importexport.util.SSExportException;
 import se.swedsoft.bookkeeping.importexport.util.SSImportException;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 
 /**
@@ -25,6 +41,9 @@ import java.util.Locale;
  * Time: 11:32:25
  */
 public class SSSupplierExporter {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SSSupplierExporter.class);
+
     // Column names
     public static final String LEVERANTORSNUMMER = "Leverantörs-id";
     public static final String NAMN = "Namn";
@@ -158,6 +177,78 @@ public class SSSupplierExporter {
             iRowIndex++;
         }
 
+    }
+
+    /**
+     * Exports suppliers to XML format.
+     */
+    public void doXMLExport() {
+        Document iXmlDoc;
+
+        try {
+            iXmlDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        } catch (ParserConfigurationException e) {
+            throw new IllegalStateException("Could not create XML document", e);
+        }
+        Element iRoot = iXmlDoc.createElement("Suppliers");
+
+        for (SSSupplier iSupplier : iSuppliers) {
+            Element iElement = iXmlDoc.createElementNS(null, "Supplier");
+            SSAddress iAddress = iSupplier.getAddress();
+            Map<String, String> iFields = new LinkedHashMap<>();
+
+            iFields.put("SupplierNo", iSupplier.getNumber());
+            iFields.put("SupplierName", iSupplier.getName());
+            iFields.put("OurContactPerson", iSupplier.getOurContact());
+            iFields.put("YourContactPerson", iSupplier.getYourContact());
+            iFields.put("CurrencyCode",
+                    iSupplier.getCurrency() == null ? null : iSupplier.getCurrency().getName());
+            iFields.put("PaymentTerms",
+                    iSupplier.getPaymentTerm() == null ? null : iSupplier.getPaymentTerm().getName());
+            iFields.put("DeliveryTerms",
+                    iSupplier.getDeliveryTerm() == null ? null : iSupplier.getDeliveryTerm().getName());
+            iFields.put("DeliveryMethod",
+                    iSupplier.getDeliveryWay() == null ? null : iSupplier.getDeliveryWay().getName());
+            iFields.put("Email", iSupplier.getEMail());
+            iFields.put("CompanyNo", iSupplier.getRegistrationNumber());
+            iFields.put("Telefax", iSupplier.getTelefax());
+            iFields.put("Telephone", iSupplier.getPhone1());
+            iFields.put("Telephone2", iSupplier.getPhone2());
+            iFields.put("BgNo", iSupplier.getBankgiro());
+            iFields.put("PgNo", iSupplier.getPlusgiro());
+            iFields.put("Homepage", iSupplier.getHomepage());
+            iFields.put("OurCustomerNo", iSupplier.getOurCustomerNr());
+            iFields.put("OutpaymentNumber",
+                    iSupplier.getOutpaymentNumber() == null ? null : iSupplier.getOutpaymentNumber().toString());
+            iFields.put("AddressName", iAddress == null ? null : iAddress.getName());
+            iFields.put("AddressAddress1", iAddress == null ? null : iAddress.getAddress1());
+            iFields.put("AddressAddress2", iAddress == null ? null : iAddress.getAddress2());
+            iFields.put("AddressPostCode", iAddress == null ? null : iAddress.getZipCode());
+            iFields.put("AddressPostOffice", iAddress == null ? null : iAddress.getCity());
+            iFields.put("AddressCountry", iAddress == null ? null : iAddress.getCountry());
+            iFields.put("Comment", iSupplier.getComment());
+
+            for (Map.Entry<String, String> iField : iFields.entrySet()) {
+                Element iSubElement = iXmlDoc.createElementNS(null, iField.getKey());
+
+                iSubElement.appendChild(iXmlDoc.createTextNode(
+                        iField.getValue() == null ? "" : iField.getValue()));
+                iElement.appendChild(iSubElement);
+            }
+            iRoot.appendChild(iElement);
+        }
+        iXmlDoc.appendChild(iRoot);
+        try (FileOutputStream fos = new FileOutputStream(iFile.getAbsolutePath())) {
+            Transformer transformer = TransformerFactory.newInstance().newTransformer();
+
+            transformer.setOutputProperty(OutputKeys.METHOD, "xml");
+            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+            transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "1");
+            transformer.transform(new DOMSource(iXmlDoc), new StreamResult(fos));
+        } catch (IOException | TransformerException e) {
+            LOG.error("Unexpected error", e);
+        }
     }
 
     @Override

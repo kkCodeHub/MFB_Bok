@@ -64,6 +64,14 @@ public class SSProductExporter {
     public static final String LAGERANTAL = "Lagerantal";
     public static final String DISPONIBELT = "Disponibelt";
     public static final String LAGERPRIS = "Lagerpris";
+    public static final String UTGATT = "Utgått";
+    public static final String LAGERVARA = "Lagervara";
+    public static final String HELA_ANTAL = "Hela antal";
+    public static final String BESTALLNINGSANTAL = "Beställningsantal";
+    public static final String SVENSK_TEXT = "Svensk text";
+    public static final String ENGELSK_TEXT = "Engelsk text";
+    public static final String JA = "Ja";
+    public static final String NEJ = "Nej";
 
     private final File iFile;
     private final List<SSProduct> iProducts;
@@ -136,6 +144,12 @@ public class SSProductExporter {
         setHeaderCell(iColumns, 13, LAGERANTAL, iHeaderStyle);
         setHeaderCell(iColumns, 14, DISPONIBELT, iHeaderStyle);
         setHeaderCell(iColumns, 15, LAGERPRIS, iHeaderStyle);
+        setHeaderCell(iColumns, 16, UTGATT, iHeaderStyle);
+        setHeaderCell(iColumns, 17, LAGERVARA, iHeaderStyle);
+        setHeaderCell(iColumns, 18, HELA_ANTAL, iHeaderStyle);
+        setHeaderCell(iColumns, 19, BESTALLNINGSANTAL, iHeaderStyle);
+        setHeaderCell(iColumns, 20, SVENSK_TEXT, iHeaderStyle);
+        setHeaderCell(iColumns, 21, ENGELSK_TEXT, iHeaderStyle);
 
         SSStock iStock = new SSStock(true);
 
@@ -170,10 +184,19 @@ public class SSProductExporter {
             setNumberCell(iRow, 14, BigDecimal.valueOf(iStock.getAvaiable(iProduct), 1));
             setNumberCell(iRow, 15,
                     iProduct.getStockPrice() == null ? 0 : iProduct.getStockPrice());
+            setStringCell(iRow, 16, iProduct.isExpired() ? JA : NEJ);
+            setStringCell(iRow, 17, iProduct.isStockProduct() ? JA : NEJ);
+            setStringCell(iRow, 18, iProduct.isOnlyWholeQuantity() ? JA : NEJ);
+            setNumberCell(iRow, 19,
+                    iProduct.getOrdercount() == null
+                            ? BigDecimal.ZERO
+                            : BigDecimal.valueOf(iProduct.getOrdercount(), 1));
+            setStringCell(iRow, 20, iProduct.getDescription(Locale.forLanguageTag("sv")).orElse(null));
+            setStringCell(iRow, 21, iProduct.getDescription(Locale.forLanguageTag("en")).orElse(null));
             iRowIndex++;
         }
 
-        for (int i = 0; i <= 15; i++) {
+        for (int i = 0; i <= 21; i++) {
             pSheet.autoSizeColumn(i);
         }
 

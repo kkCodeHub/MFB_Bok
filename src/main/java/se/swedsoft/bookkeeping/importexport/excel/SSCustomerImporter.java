@@ -85,7 +85,9 @@ public class SSCustomerImporter {
 
         if (iResult) {
             for (SSCustomer iCustomer : iCustomers) {
-                if (!se.swedsoft.bookkeeping.data.system.SSSalesContext.getCustomers().contains(iCustomer)) {
+                if (se.swedsoft.bookkeeping.data.system.SSSalesContext.getCustomers().contains(iCustomer)) {
+                    se.swedsoft.bookkeeping.data.system.SSSalesContext.updateCustomer(iCustomer);
+                } else {
                     se.swedsoft.bookkeeping.data.system.SSSalesContext.addCustomer(iCustomer);
                 }
 
@@ -128,6 +130,22 @@ public class SSCustomerImporter {
                     this.iColumns.put(SSCustomerExporter.BANKGIRO, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.PLUSGIRO)) {
                     this.iColumns.put(SSCustomerExporter.PLUSGIRO, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.VAT_NUMMER)) {
+                    this.iColumns.put(SSCustomerExporter.VAT_NUMMER, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.VALUTA)) {
+                    this.iColumns.put(SSCustomerExporter.VALUTA, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.BETALNINGSVILLKOR)) {
+                    this.iColumns.put(SSCustomerExporter.BETALNINGSVILLKOR, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.LEVERANSVILLKOR)) {
+                    this.iColumns.put(SSCustomerExporter.LEVERANSVILLKOR, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.LEVERANSSATT)) {
+                    this.iColumns.put(SSCustomerExporter.LEVERANSSATT, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.KREDITGRANS)) {
+                    this.iColumns.put(SSCustomerExporter.KREDITGRANS, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.RABATT)) {
+                    this.iColumns.put(SSCustomerExporter.RABATT, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.KOMMENTAR)) {
+                    this.iColumns.put(SSCustomerExporter.KOMMENTAR, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.FAKTURAADRESS_NAMN)) {
                     this.iColumns.put(SSCustomerExporter.FAKTURAADRESS_NAMN, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.FAKTURAADRESS_ADRESS1)) {
@@ -168,6 +186,27 @@ public class SSCustomerImporter {
     }
 
     /**
+     * Creates the customer for a row; an existing customer with the same number is copied so that
+     * columns missing in the file keep their current values.
+     */
+    private SSCustomer createCustomerForRow(List<SSExcelCell> pCells) {
+        Integer iNumberColumn = iColumns.get(SSCustomerExporter.KUNDNUMMER);
+
+        if (iNumberColumn != null && iNumberColumn < pCells.size()) {
+            String iNumber = pCells.get(iNumberColumn).getString();
+
+            if (iNumber != null && !iNumber.isBlank()) {
+                for (SSCustomer iExisting : se.swedsoft.bookkeeping.data.system.SSSalesContext.getCustomers()) {
+                    if (iNumber.trim().equals(iExisting.getNumber())) {
+                        return new SSCustomer(iExisting);
+                    }
+                }
+            }
+        }
+        return new SSCustomer();
+    }
+
+    /**
      * Imports customers from the provided worksheet.
      *
      * @param pSheet source sheet
@@ -196,7 +235,7 @@ public class SSCustomerImporter {
 
             List<SSExcelCell> iCells = iRow.getCells();
 
-            SSCustomer iCustomer = new SSCustomer();
+            SSCustomer iCustomer = createCustomerForRow(iCells);
 
             // Get the cell
             for (int col = 0; col < iCells.size(); col++) {
@@ -243,6 +282,38 @@ public class SSCustomerImporter {
                 if (iColumns.containsKey(SSCustomerExporter.PLUSGIRO)
                         && iColumns.get(SSCustomerExporter.PLUSGIRO) == col) {
                     iCustomer.setPlusgiro(iValue);
+                }
+                if (iColumns.containsKey(SSCustomerExporter.VAT_NUMMER)
+                        && iColumns.get(SSCustomerExporter.VAT_NUMMER) == col) {
+                    iCustomer.setVATNumber(iValue);
+                }
+                if (iColumns.containsKey(SSCustomerExporter.VALUTA)
+                        && iColumns.get(SSCustomerExporter.VALUTA) == col) {
+                    iCustomer.setInvoiceCurrency(iValue.isEmpty() ? null : getCurrency(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.BETALNINGSVILLKOR)
+                        && iColumns.get(SSCustomerExporter.BETALNINGSVILLKOR) == col) {
+                    iCustomer.setPaymentTerm(iValue.isEmpty() ? null : getPaymentTerm(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.LEVERANSVILLKOR)
+                        && iColumns.get(SSCustomerExporter.LEVERANSVILLKOR) == col) {
+                    iCustomer.setDeliveryTerm(iValue.isEmpty() ? null : getDeliveryTerm(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.LEVERANSSATT)
+                        && iColumns.get(SSCustomerExporter.LEVERANSSATT) == col) {
+                    iCustomer.setDeliveryWay(iValue.isEmpty() ? null : getDeliveryWay(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.KREDITGRANS)
+                        && iColumns.get(SSCustomerExporter.KREDITGRANS) == col) {
+                    iCustomer.setCreditLimit(parseDecimal(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.RABATT)
+                        && iColumns.get(SSCustomerExporter.RABATT) == col) {
+                    iCustomer.setDiscount(parseDecimal(iValue));
+                }
+                if (iColumns.containsKey(SSCustomerExporter.KOMMENTAR)
+                        && iColumns.get(SSCustomerExporter.KOMMENTAR) == col) {
+                    iCustomer.setComment(SSCustomer.limitComment(iValue));
                 }
                 if (iColumns.containsKey(SSCustomerExporter.FAKTURAADRESS_NAMN)
                         && iColumns.get(SSCustomerExporter.FAKTURAADRESS_NAMN) == col) {
@@ -348,6 +419,30 @@ public class SSCustomerImporter {
         if (iColumns.containsKey(SSCustomerExporter.PLUSGIRO)) {
             sb.append("<li>").append(SSCustomerExporter.PLUSGIRO).append("</li>");
         }
+        if (iColumns.containsKey(SSCustomerExporter.VAT_NUMMER)) {
+            sb.append("<li>").append(SSCustomerExporter.VAT_NUMMER).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.VALUTA)) {
+            sb.append("<li>").append(SSCustomerExporter.VALUTA).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.BETALNINGSVILLKOR)) {
+            sb.append("<li>").append(SSCustomerExporter.BETALNINGSVILLKOR).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.LEVERANSVILLKOR)) {
+            sb.append("<li>").append(SSCustomerExporter.LEVERANSVILLKOR).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.LEVERANSSATT)) {
+            sb.append("<li>").append(SSCustomerExporter.LEVERANSSATT).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.KREDITGRANS)) {
+            sb.append("<li>").append(SSCustomerExporter.KREDITGRANS).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.RABATT)) {
+            sb.append("<li>").append(SSCustomerExporter.RABATT).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.KOMMENTAR)) {
+            sb.append("<li>").append(SSCustomerExporter.KOMMENTAR).append("</li>");
+        }
         if (iColumns.containsKey(SSCustomerExporter.FAKTURAADRESS_NAMN)) {
             sb.append("<li>").append(SSCustomerExporter.FAKTURAADRESS_NAMN).append("</li>");
         }
@@ -425,7 +520,7 @@ public class SSCustomerImporter {
         try {
             DocumentBuilderFactory iDocBuilderFactory = DocumentBuilderFactory.newInstance();
             DocumentBuilder iDocBuilder = iDocBuilderFactory.newDocumentBuilder();
-            Document iDoc = iDocBuilder.parse(iFile.getAbsolutePath());
+            Document iDoc = iDocBuilder.parse(iFile);
 
             iDoc.getDocumentElement().normalize();
 
@@ -881,6 +976,17 @@ public class SSCustomerImporter {
 
         } catch (ParserConfigurationException | SAXException | IOException e) {
             throw new SSImportException(e.getMessage());
+        }
+    }
+
+    private BigDecimal parseDecimal(String pValue) {
+        if (pValue == null || pValue.isBlank()) {
+            return BigDecimal.ZERO;
+        }
+        try {
+            return new BigDecimal(pValue.trim().replace(" ", "").replace(',', '.'));
+        } catch (NumberFormatException e) {
+            throw new SSImportException("Ogiltigt numeriskt värde i importfilen: %s", pValue);
         }
     }
 

@@ -329,4 +329,33 @@ class SSSupplierTest {
 
         assertThat(s.toString()).isEqualTo("S001, Supplier One");
     }
+
+    // ---- Comment limit ----
+
+    @Test
+    void limitCommentTruncatesToMaxLength() {
+        String longText = "x".repeat(SSSupplier.COMMENT_MAX_LENGTH + 50);
+
+        assertThat(SSSupplier.limitComment(longText)).hasSize(SSSupplier.COMMENT_MAX_LENGTH);
+    }
+
+    @Test
+    void limitCommentIgnoresControlCharacters() {
+        String text = "a\n".repeat(SSSupplier.COMMENT_MAX_LENGTH + 10);
+
+        String limited = SSSupplier.limitComment(text);
+
+        assertThat(SSSupplier.countVisibleChars(limited)).isEqualTo(SSSupplier.COMMENT_MAX_LENGTH);
+    }
+
+    @Test
+    void limitCommentKeepsShortTextAndNull() {
+        assertThat(SSSupplier.limitComment("abc")).isEqualTo("abc");
+        assertThat(SSSupplier.limitComment(null)).isNull();
+    }
+
+    @Test
+    void truncateVisibleTreatsNegativeBudgetAsZero() {
+        assertThat(SSSupplier.truncateVisible("abc", -1)).isEmpty();
+    }
 }

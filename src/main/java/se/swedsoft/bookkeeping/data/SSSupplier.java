@@ -22,6 +22,57 @@ public class SSSupplier implements SSTableSearchable {
     // Constant for serialization versioning.
     static final long serialVersionUID = 1L;
 
+    /** Maximum number of characters in the supplier comment. */
+    public static final int COMMENT_MAX_LENGTH = 140;
+
+    /**
+     * Counts the characters visible to the user, i.e. all characters except control characters.
+     *
+     * @param text the text, may be null
+     * @return the number of non-control characters
+     */
+    public static int countVisibleChars(String text) {
+        return text == null ? 0 : (int) text.codePoints().filter(cp -> !Character.isISOControl(cp)).count();
+    }
+
+    /**
+     * Truncates a text so that it contains at most the given number of visible (non-control) characters.
+     *
+     * @param text the text, may be null
+     * @param maxVisible maximum number of visible characters, values below zero are treated as zero
+     * @return the truncated text, or null if text is null
+     */
+    public static String truncateVisible(String text, int maxVisible) {
+        if (text == null) {
+            return null;
+        }
+        int budget = Math.max(maxVisible, 0);
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
+            int cp = text.codePointAt(i);
+            if (!Character.isISOControl(cp)) {
+                if (budget == 0) {
+                    break;
+                }
+                budget--;
+            }
+            sb.appendCodePoint(cp);
+            i += Character.charCount(cp);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Truncates a comment to {@link #COMMENT_MAX_LENGTH} visible characters. Control characters are not counted.
+     *
+     * @param comment the comment, may be null
+     * @return the limited comment, or null if comment is null
+     */
+    public static String limitComment(String comment) {
+        return truncateVisible(comment, COMMENT_MAX_LENGTH);
+    }
+
     // Leverantörsnummer
     private String iNumber;
 

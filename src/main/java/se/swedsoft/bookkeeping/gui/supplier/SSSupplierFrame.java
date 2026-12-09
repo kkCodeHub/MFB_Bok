@@ -14,6 +14,7 @@ import se.swedsoft.bookkeeping.gui.util.dialogs.SSErrorDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSProgressDialog;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSQueryDialog;
 import se.swedsoft.bookkeeping.gui.util.filechooser.SSExcelFileChooser;
+import se.swedsoft.bookkeeping.gui.util.filechooser.SSXMLFileChooser;
 import se.swedsoft.bookkeeping.gui.util.frame.SSDefaultTableFrame;
 import se.swedsoft.bookkeeping.gui.util.table.SSTable;
 import se.swedsoft.bookkeeping.importexport.excel.SSSupplierExporter;
@@ -165,7 +166,9 @@ public class SSSupplierFrame extends SSDefaultTableFrame {
 
         // Importera
         // ***************************
-        iButton = new SSButton("ICON_IMPORT", "supplierframe.importbutton",
+        SSMenuButton iButton2 = new SSMenuButton("ICON_IMPORT", "supplierframe.importbutton");
+
+        iButton2.add("supplierframe.import.excel",
                 e -> {
 
                         SSExcelFileChooser iFilechooser = SSExcelFileChooser.getInstance();
@@ -189,37 +192,40 @@ public class SSSupplierFrame extends SSDefaultTableFrame {
                         }
 
                     });
-        iToolBar.add(iButton);
+        iButton2.add("supplierframe.import.xml",
+                e -> {
+
+                        SSXMLFileChooser iFilechooser = SSXMLFileChooser.getInstance();
+
+                        iFilechooser.setSelectedFile(new File("Leverantörslista.xml"));
+
+                        if (iFilechooser.showOpenDialog(getMainFrame())
+                                == JFileChooser.APPROVE_OPTION) {
+                            SSSupplierImporter iImporter = new SSSupplierImporter(
+                                    iFilechooser.getSelectedFile());
+
+                            try {
+                                iImporter.doImport();
+                            } catch (SSImportException ex) {
+                                SSErrorDialog.showDialog(getMainFrame(), "",
+                                        ex.getLocalizedMessage());
+                            }
+                            iModel.fireTableDataChanged();
+                        }
+
+                    });
+        iToolBar.add(iButton2);
         // Exportera
         // ***************************
-        iButton = new SSButton("ICON_EXPORT", "supplierframe.exportbutton",
+        iButton2 = new SSMenuButton("ICON_EXPORT", "supplierframe.exportbutton");
+        iButton2.add("supplierframe.export.excel",
                 e -> {
 
                         SSExcelFileChooser iFilechooser = SSExcelFileChooser.getInstance();
+                        List<SSSupplier> iItems = selectSuppliersToExport();
 
-                        List<SSSupplier> iItems;
-                        List<SSSupplier> iSelected = iModel.getSelectedRows(iTable);
-
-                        if (iSelected != null) {
-                            int select = SSQueryDialog.showDialog(getMainFrame(),
-                                    JOptionPane.YES_NO_CANCEL_OPTION, getTitle(),
-                                    SSBundle.getBundle().getString(
-                                    "supplierframe.import.allorselected"));
-
-                            switch (select) {
-                            case JOptionPane.YES_OPTION:
-                                iItems = getSuppliers(iSelected);
-                                break;
-
-                            case JOptionPane.NO_OPTION:
-                                iItems = Repositories.suppliers().findAll();
-                                break;
-
-                            default:
-                                return;
-                            }
-                        } else {
-                            iItems = Repositories.suppliers().findAll();
+                        if (iItems == null) {
+                            return;
                         }
 
                         iFilechooser.setSelectedFile(new File("Leverantörslista.xlsx"));
@@ -242,18 +248,63 @@ public class SSSupplierFrame extends SSDefaultTableFrame {
                         }
 
                     });
-        iToolBar.add(iButton);
-        iToolBar.addSeparator();
+        iButton2.add("supplierframe.export.xml",
+                e -> {
 
+                        List<SSSupplier> iItems = selectSuppliersToExport();
+
+                        if (iItems == null || iItems.isEmpty()) {
+                            return;
+                        }
+
+                        SSXMLFileChooser iFilechooser = SSXMLFileChooser.getInstance();
+
+                        iFilechooser.setSelectedFile(new File("Leverantörslista.xml"));
+
+                        if (iFilechooser.showSaveDialog(getMainFrame())
+                                == JFileChooser.APPROVE_OPTION) {
+                            new SSSupplierExporter(iFilechooser.getSelectedFile(), iItems).doXMLExport();
+                        }
+
+                    });
+        iToolBar.add(iButton2);
+        iToolBar.addSeparator();
         // Print
         // ***************************
-        SSMenuButton iButton2 = new SSMenuButton("ICON_PRINT", "supplierframe.printbutton");
+        iButton2 = new SSMenuButton("ICON_PRINT", "supplierframe.printbutton");
 
         iButton2.add("supplierframe.print.supplierrevenue", e -> SupplierRevenueReport());
         iButton2.add("supplierframe.print.supplierlist", e -> SupplierListReport());
         iToolBar.add(iButton2);
 
         return iToolBar;
+    }
+
+    /**
+     * Asks whether all or only selected suppliers should be exported.
+     *
+     * @return the suppliers to export, or null if the user cancelled
+     */
+    private List<SSSupplier> selectSuppliersToExport() {
+        List<SSSupplier> iSelected = iModel.getSelectedRows(iTable);
+
+        if (iSelected == null) {
+            return Repositories.suppliers().findAll();
+        }
+        int select = SSQueryDialog.showDialog(getMainFrame(),
+                JOptionPane.YES_NO_CANCEL_OPTION, getTitle(),
+                SSBundle.getBundle().getString("supplierframe.import.allorselected"));
+
+        switch (select) {
+        case JOptionPane.YES_OPTION:
+            return getSuppliers(iSelected);
+
+        case JOptionPane.NO_OPTION:
+            return Repositories.suppliers().findAll();
+
+        default:
+            return null;
+        }
     }
 
     /**

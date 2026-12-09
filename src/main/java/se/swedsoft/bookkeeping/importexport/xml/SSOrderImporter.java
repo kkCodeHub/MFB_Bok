@@ -58,7 +58,7 @@ public class SSOrderImporter {    private static final Logger LOG = LoggerFactor
         try {
             DocumentBuilderFactory iDocBuilderFactory = DocumentBuilderFactory.newInstance();
             DocumentBuilder iDocBuilder = iDocBuilderFactory.newDocumentBuilder();
-            Document iDoc = iDocBuilder.parse(iFile.getAbsolutePath());
+            Document iDoc = iDocBuilder.parse(iFile);
 
             iDoc.getDocumentElement().normalize();
 
