@@ -216,7 +216,7 @@ public class V2CustomerRepository {
         try {
             try (PreparedStatement st = connection.prepareStatement(
                     "INSERT INTO tbl_customer(" +
-                            "number,companyid,name,email,phone,phone2,telefax,registration_number," +
+                            "number,companyid,name,email,homepage,phone,phone2,telefax,registration_number," +
                             "our_contact,your_contact,vat_number,bankgiro,plusgiro,account_number," +
                             "clearing_number,eu_sale_commodity,eu_sale_third_part,vat_free_sale," +
                             "hide_unitprice,print_swish,print_subtext,file_subtext,subtext_size," +
@@ -224,7 +224,7 @@ public class V2CustomerRepository {
                             "delivery_term,delivery_way,inv_addr_name,inv_addr_address,inv_addr_street," +
                             "inv_addr_zipcode,inv_addr_city,inv_addr_country,del_addr_name,del_addr_address," +
                             "del_addr_street,del_addr_zipcode,del_addr_city,del_addr_country) " +
-                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
                 int i = bindCustomer(st, 1, customer, company);
                 st.executeUpdate();
                 connection.commit();
@@ -251,7 +251,7 @@ public class V2CustomerRepository {
         try {
             try (PreparedStatement st = connection.prepareStatement(
                     "UPDATE tbl_customer SET " +
-                            "name=?,email=?,phone=?,phone2=?,telefax=?,registration_number=?," +
+                            "name=?,email=?,homepage=?,phone=?,phone2=?,telefax=?,registration_number=?," +
                             "our_contact=?,your_contact=?,vat_number=?,bankgiro=?,plusgiro=?," +
                             "account_number=?,clearing_number=?,eu_sale_commodity=?,eu_sale_third_part=?," +
                             "vat_free_sale=?,hide_unitprice=?,print_swish=?,print_subtext=?,file_subtext=?,subtext_size=?," +
@@ -263,6 +263,7 @@ public class V2CustomerRepository {
                 int i = 1;
                 st.setObject(i++, customer.getName());
                 st.setObject(i++, customer.getEMail());
+                st.setObject(i++, customer.getHomepage());
                 st.setObject(i++, customer.getPhone1());
                 st.setObject(i++, customer.getPhone2());
                 st.setObject(i++, customer.getTelefax());
@@ -342,6 +343,7 @@ public class V2CustomerRepository {
         c.setNumber(rs.getString("number"));
         c.setName(rs.getString("name"));
         c.setEMail(rs.getString("email"));
+        c.setHomepage(rs.getString("homepage"));
         c.setPhone1(rs.getString("phone"));
         c.setPhone2(rs.getString("phone2"));
         c.setTelefax(rs.getString("telefax"));
@@ -393,6 +395,7 @@ public class V2CustomerRepository {
         st.setObject(i++, company.getId());
         st.setObject(i++, customer.getName());
         st.setObject(i++, customer.getEMail());
+        st.setObject(i++, customer.getHomepage());
         st.setObject(i++, customer.getPhone1());
         st.setObject(i++, customer.getPhone2());
         st.setObject(i++, customer.getTelefax());

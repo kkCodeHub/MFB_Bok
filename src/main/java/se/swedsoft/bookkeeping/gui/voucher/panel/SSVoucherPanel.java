@@ -24,7 +24,9 @@ import se.swedsoft.bookkeeping.gui.util.Calculator.SSCalculatorFieldHost;
 import se.swedsoft.bookkeeping.gui.util.Calculator.SwingCalculator;
 import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherRowTableModel;
 import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherVerifier;
+import se.swedsoft.bookkeeping.gui.vouchertemplate.SSVoucherTemplateFrame;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateTableModel;
+import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateToolTip;
 
 import javax.swing.*;
 import javax.swing.event.*;
@@ -61,6 +63,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
     protected JCheckBox iStoreAsTemplate;
 
+    private final java.util.Set<String> iUsedTemplateNames = new java.util.LinkedHashSet<>();
     protected SSDateChooser iDate;
 
     protected JButton iMarkRowButton;
@@ -172,6 +175,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iDescription.setModel(SSVoucherTemplateTableModel.getDropDownModel());
         iDescription.setSearchColumns(0);
         iDescription.setAllowCustomValues(true);
+        SSVoucherTemplateToolTip.install(iDescription.getTable(), () -> iDescription.getModel());
 
         if (iSeries != null) {
             iSeries.setPreferredSize(new Dimension(250, iSeries.getPreferredSize().height));
@@ -196,6 +200,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
             public void selected(SSVoucherTemplate template) {
                 if (template != null) {
                     template.addToVoucher(iVoucher);
+                    iUsedTemplateNames.add(template.getDescription());
 
                     iModel.fireTableDataChanged();
 
@@ -708,6 +713,20 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         if (iEditing) {
             iReopenDialog.setSelected(false);
         }
+    }
+
+    /**
+     * Sets the date of all templates used in the registered voucher and forgets them.
+     * Call once the voucher has been saved.
+     */
+    public void markUsedTemplates() {
+        if (iUsedTemplateNames.isEmpty()) {
+            return;
+        }
+        SSAccountingContext.markVoucherTemplatesUsed(new java.util.ArrayList<>(iUsedTemplateNames));
+        iUsedTemplateNames.clear();
+        updateVoucherTemplates();
+        SSVoucherTemplateFrame.fireTableDataChanged();
     }
 
     /**

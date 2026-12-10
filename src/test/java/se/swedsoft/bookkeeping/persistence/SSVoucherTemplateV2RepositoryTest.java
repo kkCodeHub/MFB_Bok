@@ -113,6 +113,75 @@ class SSVoucherTemplateV2RepositoryTest {
         assertThat(afterDelete).extracting(SSVoucherTemplate::getDescription).doesNotContain("VT-REPO-R-002");
     }
 
+    @Test
+    void updateRenamesTemplateAndChangesAccountsKeepingDebitCredit() {
+        SSVoucherTemplate template = voucherTemplate("VT-REPO-R-003", LocalDateTime.of(2025, 5, 7, 11, 0));
+        template.getRows().add(templateRow(1910, true));
+        template.getRows().add(templateRow(3010, false));
+        Repositories.voucherTemplates().add(template);
+
+        SSVoucherTemplate edited = voucherTemplate("VT-REPO-R-003-NEW", LocalDateTime.of(2025, 5, 8, 11, 0));
+        edited.getRows().add(templateRow(1930, true));
+        edited.getRows().add(templateRow(3011, false));
+
+        assertThat(Repositories.voucherTemplates().update("VT-REPO-R-003", edited)).isTrue();
+
+        List<SSVoucherTemplate> all = Repositories.voucherTemplates().findAll();
+        assertThat(all).extracting(SSVoucherTemplate::getDescription)
+                .contains("VT-REPO-R-003-NEW").doesNotContain("VT-REPO-R-003");
+        SSVoucherTemplate fetched = all.stream()
+                .filter(current -> "VT-REPO-R-003-NEW".equals(current.getDescription()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Expected template not found"));
+        assertThat(fetched.getRows()).extracting(SSVoucherTemplate.SSVoucherTemplateRow::getAccountNr)
+                .containsExactly(1930, 3011);
+        assertThat(fetched.getRows().get(0).getDebet()).isNotNull();
+        assertThat(fetched.getRows().get(1).getCredit()).isNotNull();
+        assertThat(fetched.getLocalDateTime()).isEqualTo(LocalDateTime.of(2025, 5, 7, 11, 0));
+
+        Repositories.voucherTemplates().delete(fetched);
+    }
+
+    @Test
+    void markUsedUpdatesDateOnlyForNamedTemplates() {
+        SSVoucherTemplate first = voucherTemplate("VT-REPO-R-006", LocalDateTime.of(2025, 5, 7, 12, 0));
+        SSVoucherTemplate second = voucherTemplate("VT-REPO-R-007", LocalDateTime.of(2025, 5, 7, 12, 0));
+        SSVoucherTemplate third = voucherTemplate("VT-REPO-R-008", LocalDateTime.of(2025, 5, 7, 12, 0));
+        Repositories.voucherTemplates().add(first);
+        Repositories.voucherTemplates().add(second);
+        Repositories.voucherTemplates().add(third);
+
+        LocalDateTime used = LocalDateTime.of(2026, 1, 2, 3, 4);
+        Repositories.voucherTemplates().markUsed(java.util.Arrays.asList("VT-REPO-R-006", "VT-REPO-R-007"), used);
+
+        List<SSVoucherTemplate> all = Repositories.voucherTemplates().findAll();
+        assertThat(dateOf(all, "VT-REPO-R-006")).isEqualTo(used);
+        assertThat(dateOf(all, "VT-REPO-R-007")).isEqualTo(used);
+        assertThat(dateOf(all, "VT-REPO-R-008")).isEqualTo(LocalDateTime.of(2025, 5, 7, 12, 0));
+
+        Repositories.voucherTemplates().delete(first);
+        Repositories.voucherTemplates().delete(second);
+        Repositories.voucherTemplates().delete(third);
+    }
+
+    private static LocalDateTime dateOf(List<SSVoucherTemplate> templates, String name) {
+        return templates.stream().filter(t -> name.equals(t.getDescription())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing " + name)).getLocalDateTime();
+    }
+
+    @Test
+    void updateRejectsNameUsedByOtherTemplate() {
+        SSVoucherTemplate first = voucherTemplate("VT-REPO-R-004", LocalDateTime.of(2025, 5, 7, 12, 0));
+        SSVoucherTemplate second = voucherTemplate("VT-REPO-R-005", LocalDateTime.of(2025, 5, 7, 12, 0));
+        Repositories.voucherTemplates().add(first);
+        Repositories.voucherTemplates().add(second);
+
+        SSVoucherTemplate edited = voucherTemplate("VT-REPO-R-005", LocalDateTime.of(2025, 5, 8, 12, 0));
+        assertThat(Repositories.voucherTemplates().update("VT-REPO-R-004", edited)).isFalse();
+
+        Repositories.voucherTemplates().delete(first);
+        Repositories.voucherTemplates().delete(second);
+    }
+
     private static SSVoucherTemplate voucherTemplate(String description, LocalDateTime dateTime) {
         SSVoucherTemplate template = new SSVoucherTemplate();
         template.setDescription(description);

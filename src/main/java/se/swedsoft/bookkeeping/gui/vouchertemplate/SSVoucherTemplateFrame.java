@@ -12,6 +12,7 @@ import se.swedsoft.bookkeeping.gui.util.filechooser.SSExcelFileChooser;
 import se.swedsoft.bookkeeping.gui.util.frame.SSDefaultTableFrame;
 import se.swedsoft.bookkeeping.gui.util.table.SSTable;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateTableModel;
+import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateToolTip;
 import se.swedsoft.bookkeeping.importexport.excel.SSVoucherTemplateExporter;
 import se.swedsoft.bookkeeping.importexport.excel.SSVoucherTemplateImporter;
 import se.swedsoft.bookkeeping.importexport.util.SSExportException;
@@ -32,6 +33,8 @@ import java.util.List;
  * Time: 15:36:58
  */
 public class SSVoucherTemplateFrame extends SSDefaultTableFrame {
+
+    private static final int DESCRIPTION_COLUMN_WIDTH = 280;
 
     private SSTable iTable;
 
@@ -198,6 +201,9 @@ public class SSVoucherTemplateFrame extends SSDefaultTableFrame {
         iModel.addColumn(SSVoucherTemplateTableModel.COLUMN_DESCRIPTION);
         iModel.addColumn(SSVoucherTemplateTableModel.COLUMN_DATE);
         iModel.setupTable(iTable);
+        SSVoucherTemplateToolTip.install(iTable, () -> iModel);
+        iTable.getColumnModel().getColumn(0).setPreferredWidth(DESCRIPTION_COLUMN_WIDTH);
+        iTable.addDblClickListener(e -> editSelected());
 
         JPanel iPanel = new JPanel();
 
@@ -249,6 +255,17 @@ public class SSVoucherTemplateFrame extends SSDefaultTableFrame {
         }
 
         return null;
+    }
+
+    private void editSelected() {
+        SSVoucherTemplate selected = getSelected();
+
+        if (selected == null) {
+            return;
+        }
+        if (new SSVoucherTemplateEditDialog(getMainFrame(), selected).showEditDialog()) {
+            SSVoucherTemplateFrame.fireTableDataChanged();
+        }
     }
 
     /**

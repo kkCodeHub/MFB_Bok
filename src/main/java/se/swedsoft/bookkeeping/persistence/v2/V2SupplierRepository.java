@@ -184,12 +184,12 @@ public class V2SupplierRepository {
         try {
             try (PreparedStatement st = connection.prepareStatement(
                     "INSERT INTO tbl_supplier(" +
-                            "number,companyid,name,phone,phone2,telefax,email,homepage," +
+                            "number,companyid,name,phone,phone2,telefax,                            email,homepage,vat_number," +
                             "registration_number,your_contact,our_contact,our_customer_nr," +
                             "bankgiro,plusgiro,outpayment_number,comment,currency_code,payment_term," +
                             "delivery_term,delivery_way,addr_name,addr_address,addr_street,addr_zipcode," +
                             "addr_city,addr_country) " +
-                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
                 int i = bindSupplier(st, 1, supplier, company);
                 st.executeUpdate();
                 connection.commit();
@@ -216,7 +216,7 @@ public class V2SupplierRepository {
         try {
             try (PreparedStatement st = connection.prepareStatement(
                     "UPDATE tbl_supplier SET " +
-                            "name=?,phone=?,phone2=?,telefax=?,email=?,homepage=?,registration_number=?," +
+                            "name=?,phone=?,phone2=?,telefax=?,email=?,homepage=?,vat_number=?,registration_number=?," +
                             "your_contact=?,our_contact=?,our_customer_nr=?,bankgiro=?,plusgiro=?," +
                             "outpayment_number=?,comment=?,currency_code=?,payment_term=?,delivery_term=?," +
                             "delivery_way=?,addr_name=?,addr_address=?,addr_street=?,addr_zipcode=?," +
@@ -228,6 +228,7 @@ public class V2SupplierRepository {
                 st.setObject(i++, supplier.getTelefax());
                 st.setObject(i++, supplier.getEMail());
                 st.setObject(i++, supplier.getHomepage());
+                st.setObject(i++, supplier.getVATNumber());
                 st.setObject(i++, supplier.getRegistrationNumber());
                 st.setObject(i++, supplier.getYourContact());
                 st.setObject(i++, supplier.getOurContact());
@@ -296,6 +297,7 @@ public class V2SupplierRepository {
         s.setTelefax(rs.getString("telefax"));
         s.setEMail(rs.getString("email"));
         s.setHomepage(rs.getString("homepage"));
+        s.setVATNumber(rs.getString("vat_number"));
         s.setRegistrationNumber(rs.getString("registration_number"));
         s.setYourContact(rs.getString("your_contact"));
         s.setOurContact(rs.getString("our_contact"));
@@ -335,6 +337,7 @@ public class V2SupplierRepository {
         st.setObject(i++, supplier.getTelefax());
         st.setObject(i++, supplier.getEMail());
         st.setObject(i++, supplier.getHomepage());
+        st.setObject(i++, supplier.getVATNumber());
         st.setObject(i++, supplier.getRegistrationNumber());
         st.setObject(i++, supplier.getYourContact());
         st.setObject(i++, supplier.getOurContact());

@@ -44,6 +44,8 @@ public class SSSupplierPanel {
     private JTextField iOurContact;
     private JTextField iYourContact;
     private JTextField iRegistrationNumber;
+
+    private JTextField iVATNumber;
     private JTextField iEmail;
     private JTextField iTeleFax;
     private JTextField iPhone;
@@ -158,6 +160,7 @@ public class SSSupplierPanel {
         iSupplier.setHomepage(iHomepage.getText());
         // Orginisationsnummer
         iSupplier.setRegistrationNumber(iRegistrationNumber.getText());
+        iSupplier.setVATNumber(iVATNumber.getText());
         // Er kontaktperson
         iSupplier.setYourContact(iYourContact.getText());
         // Vår kontaktperson
@@ -215,6 +218,7 @@ public class SSSupplierPanel {
         iHomepage.setText(iSupplier.getHomepage());
         // Orginisationsnummer
         iRegistrationNumber.setText(iSupplier.getRegistrationNumber());
+        iVATNumber.setText(iSupplier.getVATNumber());
         // Er kontaktperson
         iYourContact.setText(iSupplier.getYourContact());
         // Vår kontaktperson
@@ -314,6 +318,15 @@ public class SSSupplierPanel {
         });
 
         iRegistrationNumber.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    SwingUtilities.invokeLater(() -> iVATNumber.requestFocusInWindow());
+                }
+            }
+        });
+
+        iVATNumber.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {

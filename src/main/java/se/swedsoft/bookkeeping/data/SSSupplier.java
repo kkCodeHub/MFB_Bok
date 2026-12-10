@@ -89,6 +89,8 @@ public class SSSupplier implements SSTableSearchable {
     private String iEmail;
     // Hemsida
     private String iHomepage;
+    // Momsregistreringsnummer
+    private String iVATNumber;
     // Orginisationsnummer
     private String iRegistrationNumber;
     // Er kontaktperson
@@ -151,6 +153,7 @@ public class SSSupplier implements SSTableSearchable {
         iTeleFax = iSupplier.iTeleFax;
         iEmail = iSupplier.iEmail;
         iHomepage = iSupplier.iHomepage;
+        iVATNumber = iSupplier.iVATNumber;
         iRegistrationNumber = iSupplier.iRegistrationNumber;
         iYourContact = iSupplier.iYourContact;
         iOurContact = iSupplier.iOurContact;
@@ -281,6 +284,22 @@ public class SSSupplier implements SSTableSearchable {
      */
     public void setHomepage(String iHomepage) {
         this.iHomepage = iHomepage;
+    }
+
+    // ////////////////////////////////////////////////////
+
+    /**
+     * @return the VAT number
+     */
+    public String getVATNumber() {
+        return iVATNumber;
+    }
+
+    /**
+     * @param iVATNumber the VAT number
+     */
+    public void setVATNumber(String iVATNumber) {
+        this.iVATNumber = iVATNumber;
     }
 
     // ////////////////////////////////////////////////////

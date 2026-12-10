@@ -48,7 +48,12 @@ public class SSVoucherTemplateTableModel extends SSTableModel<SSVoucherTemplate>
      *
      */
     public static SSVoucherTemplateTableModel getDropDownModel() {
-        SSVoucherTemplateTableModel iModel = new SSVoucherTemplateTableModel();
+        List<SSVoucherTemplate> iTemplates = new java.util.ArrayList<>(SSAccountingContext.getVoucherTemplates());
+
+        iTemplates.sort(java.util.Comparator.comparing(SSVoucherTemplate::getLocalDateTime,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+
+        SSVoucherTemplateTableModel iModel = new SSVoucherTemplateTableModel(iTemplates);
 
         iModel.addColumn(COLUMN_DESCRIPTION);
 

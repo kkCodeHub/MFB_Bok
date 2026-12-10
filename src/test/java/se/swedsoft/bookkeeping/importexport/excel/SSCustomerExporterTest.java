@@ -40,15 +40,15 @@ class SSCustomerExporterTest {
                 Row iRow = iSheet.getRow(1);
 
                 assertThat(iHeader.getCell(1).getStringCellValue()).isEqualTo(SSCustomerExporter.NAMN);
-                assertThat(iHeader.getCell(18).getStringCellValue())
+                assertThat(iHeader.getCell(19).getStringCellValue())
                         .isEqualTo(SSCustomerExporter.FAKTURAADRESS_NAMN);
-                assertThat(iHeader.getCell(8).getStringCellValue()).isEqualTo(SSCustomerExporter.VAT_NUMMER);
-                assertThat(iHeader.getCell(17).getStringCellValue()).isEqualTo(SSCustomerExporter.KOMMENTAR);
-                assertThat(iHeader.getCell(14).getStringCellValue()).isEqualTo("Leveranssätt");
-                assertThat(iHeader.getCell(15).getStringCellValue()).isEqualTo("Kreditgräns");
+                assertThat(iHeader.getCell(9).getStringCellValue()).isEqualTo(SSCustomerExporter.VAT_NUMMER);
+                assertThat(iHeader.getCell(18).getStringCellValue()).isEqualTo(SSCustomerExporter.KOMMENTAR);
+                assertThat(iHeader.getCell(15).getStringCellValue()).isEqualTo("Leveranssätt");
+                assertThat(iHeader.getCell(16).getStringCellValue()).isEqualTo("Kreditgräns");
                 assertThat(iRow.getCell(1).getStringCellValue()).isEqualTo("Kundnamn AB");
-                assertThat(iRow.getCell(18).getStringCellValue()).isEqualTo("Faktura Namn AB");
-                assertThat(iRow.getCell(19).getStringCellValue()).isEqualTo("Fakturaadress 1");
+                assertThat(iRow.getCell(19).getStringCellValue()).isEqualTo("Faktura Namn AB");
+                assertThat(iRow.getCell(20).getStringCellValue()).isEqualTo("Fakturaadress 1");
             }
         });
     }

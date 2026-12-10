@@ -95,6 +95,8 @@ public class SSCustomer implements SSTableSearchable {
 
     // VAT nr:
     private String      iVATNumber;
+    // Hemsida:
+    private String      iHomepage;
     // Bankgiro nummer:
     private String      iBankAccountNumber;
     // Plusgiro nummer:
@@ -178,6 +180,7 @@ public class SSCustomer implements SSTableSearchable {
         iOurContactPerson = iCustomer.iOurContactPerson;
         iYourContactPerson = iCustomer.iYourContactPerson;
         iVATNumber = iCustomer.iVATNumber;
+        iHomepage = iCustomer.iHomepage;
         iBankAccountNumber = iCustomer.iBankAccountNumber;
         iPlusAccountNumber = iCustomer.iPlusAccountNumber;
         iAccountNumber = iCustomer.iAccountNumber;
@@ -369,6 +372,22 @@ public class SSCustomer implements SSTableSearchable {
      */
     public void setVATNumber(String iVATNumber) {
         this.iVATNumber = iVATNumber;
+    }
+
+    // ////////////////////////////////////////////////////
+
+    /**
+     * @return the homepage
+     */
+    public String getHomepage() {
+        return iHomepage;
+    }
+
+    /**
+     * @param iHomepage the homepage
+     */
+    public void setHomepage(String iHomepage) {
+        this.iHomepage = iHomepage;
     }
 
     // ////////////////////////////////////////////////////

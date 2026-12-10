@@ -213,6 +213,7 @@ public class SSCustomerFrame extends SSDefaultTableFrame {
                                 SSErrorDialog.showDialog(getMainFrame(), "",
                                         e1.getLocalizedMessage());
                             }
+                            iModel.fireTableDataChanged();
 
                         }
 

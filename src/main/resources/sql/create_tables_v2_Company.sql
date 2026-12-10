@@ -337,11 +337,12 @@ CREATE TABLE IF NOT EXISTS tbl_customer (
     companyid            INTEGER       NOT NULL,
     name                 VARCHAR(255),
     email                VARCHAR(255),
+    homepage             VARCHAR(255),
     phone                VARCHAR(50),
     phone2               VARCHAR(50),
     telefax              VARCHAR(50),
     registration_number  VARCHAR(50),
-    our_contact          VARCHAR(255),
+    our_contact           VARCHAR(255),
     your_contact         VARCHAR(255),
     vat_number           VARCHAR(50),
     bankgiro             VARCHAR(50),
@@ -397,10 +398,11 @@ CREATE TABLE IF NOT EXISTS tbl_supplier (
     telefax              VARCHAR(50),
     email                VARCHAR(255),
     homepage             VARCHAR(255),
+    vat_number           VARCHAR(50),
     registration_number  VARCHAR(50),
     your_contact         VARCHAR(255),
     our_contact          VARCHAR(255),
-    our_customer_nr      VARCHAR(50),
+    our_customer_nr       VARCHAR(50),
     bankgiro             VARCHAR(50),
     plusgiro             VARCHAR(50),
     outpayment_number    INTEGER,
@@ -423,6 +425,10 @@ CREATE TABLE IF NOT EXISTS tbl_supplier (
     CONSTRAINT fk_supp_delterm  FOREIGN KEY (delivery_term) REFERENCES PUBLIC.tbl_deliveryterm(name),
     CONSTRAINT fk_supp_delway   FOREIGN KEY (delivery_way)  REFERENCES PUBLIC.tbl_deliveryway(name)
 );
+
+-- Migration for existing databases
+ALTER TABLE tbl_customer ADD COLUMN IF NOT EXISTS homepage VARCHAR(255);
+ALTER TABLE tbl_supplier ADD COLUMN IF NOT EXISTS vat_number VARCHAR(50);
 
 -- =============================================================================
 -- CATEGORY D : Sales transactions  (SSSale subclasses + row children)

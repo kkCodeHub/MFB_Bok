@@ -152,6 +152,85 @@ public class V2VoucherTemplateRepository {
         }
     }
 
+    /**
+     * Updates name and rows of an existing voucher template.
+     *
+     * @param oldName     the current name of the template
+     * @param voucherTemplate the template holding the new name and rows
+     * @return {@code true} if a template was updated, {@code false} if the old template was not found
+     *         or the new name is used by another template
+     */
+    public boolean update(String oldName, SSVoucherTemplate voucherTemplate) {
+        if (oldName == null || voucherTemplate == null || voucherTemplate.getDescription() == null) {
+            return false;
+        }
+        SSNewCompany currentCompany = currentCompanySupplier.get();
+        if (currentCompany == null || currentCompany.getId() == null) {
+            return false;
+        }
+
+        try {
+            Integer templateId = getVoucherTemplateIdV2(oldName, currentCompany.getId());
+            if (templateId == null) {
+                return false;
+            }
+            Integer sameNameId = getVoucherTemplateIdV2(voucherTemplate.getDescription(), currentCompany.getId());
+            if (sameNameId != null && !sameNameId.equals(templateId)) {
+                return false;
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE tbl_vouchertemplate SET name=?, description=? WHERE id=?")) {
+                statement.setObject(1, voucherTemplate.getDescription());
+                statement.setObject(2, voucherTemplate.getDescription());
+                statement.setObject(3, templateId);
+                statement.executeUpdate();
+            }
+            replaceVoucherTemplateRowsV2(templateId, voucherTemplate);
+
+            connection.commit();
+            SSEventTriggerSyncContext.triggerAction(
+                    "UPDATEVOUCHERTEMPLATE", "TBL_VOUCHERTEMPLATE", voucherTemplate.getDescription());
+            return true;
+        } catch (SQLException e) {
+            throw handleFailure("update voucher template '" + oldName + "'", e);
+        }
+    }
+
+    /**
+     * Sets the date of the named templates, used when templates have been used in a registered voucher.
+     *
+     * @param names templates to mark, by name
+     * @param when  the new template date
+     */
+    public void markUsed(java.util.Collection<String> names, java.time.LocalDateTime when) {
+        if (names == null || names.isEmpty() || when == null) {
+            return;
+        }
+        SSNewCompany currentCompany = currentCompanySupplier.get();
+        if (currentCompany == null || currentCompany.getId() == null) {
+            return;
+        }
+
+        try {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE tbl_vouchertemplate SET template_date=? WHERE name=? AND companyid=?")) {
+                for (String name : names) {
+                    statement.setTimestamp(1, Timestamp.valueOf(when));
+                    statement.setObject(2, name);
+                    statement.setObject(3, currentCompany.getId());
+                    statement.executeUpdate();
+                }
+            }
+            connection.commit();
+            for (String name : names) {
+                SSEventTriggerSyncContext.triggerAction("UPDATEVOUCHERTEMPLATE", "TBL_VOUCHERTEMPLATE", name);
+            }
+        } catch (SQLException e) {
+            throw handleFailure("mark voucher templates used " + names, e);
+        }
+    }
+
     public void delete(SSVoucherTemplate voucherTemplate) {
         if (voucherTemplate == null) {
             return;

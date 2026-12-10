@@ -509,6 +509,26 @@ public final class SSAccountingContext {
         Repositories.voucherTemplates().add(template);
     }
 
+    /**
+     * Updates an existing voucher template (name and account numbers).
+     *
+     * @param oldName  the name of the template before the edit; must not be {@code null}
+     * @param template the edited template; must not be {@code null}
+     * @return {@code true} if updated, {@code false} if not found or the new name is taken
+     */
+    public static boolean updateVoucherTemplate(String oldName, SSVoucherTemplate template) {
+        return Repositories.voucherTemplates().update(oldName, template);
+    }
+
+    /**
+     * Sets the date of the named templates to now; call after a voucher using them has been registered.
+     *
+     * @param names template names; {@code null} or empty does nothing
+     */
+    public static void markVoucherTemplatesUsed(java.util.Collection<String> names) {
+        Repositories.voucherTemplates().markUsed(names, java.time.LocalDateTime.now());
+    }
+
     // -------------------------------------------------------------------------
     // Shared master data used by accounting UIs
     // -------------------------------------------------------------------------

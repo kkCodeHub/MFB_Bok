@@ -74,6 +74,11 @@ public class SSInitDialog extends SSDialog {
             public Object construct() {
                 try {
                     iAction.run();
+                } catch (RuntimeException e) {
+                    org.slf4j.LoggerFactory.getLogger(SSInitDialog.class).error("Progress action failed", e);
+                    final String iMessage = e.getLocalizedMessage() == null
+                            ? e.toString() : e.getLocalizedMessage();
+                    SwingUtilities.invokeLater(() -> SSErrorDialog.showDialog(iFrame, "", iMessage));
                 } finally {
                     dialog.setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
                     dialog.setVisible(false);

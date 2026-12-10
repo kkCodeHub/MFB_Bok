@@ -122,6 +122,8 @@ public class SSCustomerImporter {
                     this.iColumns.put(SSCustomerExporter.FAX, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.EPOST)) {
                     this.iColumns.put(SSCustomerExporter.EPOST, iIndex);
+                } else if (iName.equalsIgnoreCase(SSCustomerExporter.HEMSIDA)) {
+                    this.iColumns.put(SSCustomerExporter.HEMSIDA, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.KONTAKTPERSON)) {
                     this.iColumns.put(SSCustomerExporter.KONTAKTPERSON, iIndex);
                 } else if (iName.equalsIgnoreCase(SSCustomerExporter.ORGANISATIONSNUMMER)) {
@@ -267,6 +269,10 @@ public class SSCustomerImporter {
                         && iColumns.get(SSCustomerExporter.EPOST) == col) {
                     iCustomer.setEMail(iValue);
                 }
+                if (iColumns.containsKey(SSCustomerExporter.HEMSIDA)
+                        && iColumns.get(SSCustomerExporter.HEMSIDA) == col) {
+                    iCustomer.setHomepage(iValue);
+                }
                 if (iColumns.containsKey(SSCustomerExporter.KONTAKTPERSON)
                         && iColumns.get(SSCustomerExporter.KONTAKTPERSON) == col) {
                     iCustomer.setYourContactPerson(iValue);
@@ -405,6 +411,9 @@ public class SSCustomerImporter {
         }
         if (iColumns.containsKey(SSCustomerExporter.EPOST)) {
             sb.append("<li>").append(SSCustomerExporter.EPOST).append("</li>");
+        }
+        if (iColumns.containsKey(SSCustomerExporter.HEMSIDA)) {
+            sb.append("<li>").append(SSCustomerExporter.HEMSIDA).append("</li>");
         }
         if (iColumns.containsKey(SSCustomerExporter.KONTAKTPERSON)) {
             sb.append("<li>").append(SSCustomerExporter.KONTAKTPERSON).append("</li>");
@@ -698,6 +707,17 @@ public class SSCustomerImporter {
                                 ? ""
                                 : iTextCustomerAttList.item(0).getNodeValue().trim();
                         iCustomer.setEMail(iValue);
+                    }
+
+                    // Hemsida
+                    iCustomerAttList = iCustomerElement.getElementsByTagName("Homepage");
+                    iFirstCustomerAttElement = (Element) iCustomerAttList.item(0);
+                    if (iFirstCustomerAttElement != null) {
+                        iTextCustomerAttList = iFirstCustomerAttElement.getChildNodes();
+                        iValue = iTextCustomerAttList.item(0) == null
+                                ? ""
+                                : iTextCustomerAttList.item(0).getNodeValue().trim();
+                        iCustomer.setHomepage(iValue);
                     }
 
                     // Org. nr

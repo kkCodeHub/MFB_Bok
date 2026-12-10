@@ -54,9 +54,16 @@ public class SSSupplierExporter {
     public static final String HEMSIDA = "Hemsida";
     public static final String KONTAKTPERSON = "Kontaktperson";
     public static final String ORGANISATIONSNUMMER = "Organisationsnummer";
+    public static final String VAT_NUMMER = "VAT-nummer";
     public static final String VART_KUNDNUMMER = "Vårt kundnummer";
+    public static final String UTBETALNINGSNUMMER = "Utbetalningsnummer";
     public static final String BANKGIRO = "Bankgiro";
     public static final String PLUSGIRO = "Plusgiro";
+    public static final String VALUTA = "Valuta";
+    public static final String BETALNINGSVILLKOR = "Betalningsvillkor";
+    public static final String LEVERANSVILLKOR = "Leveransvillkor";
+    public static final String LEVERANSSATT = "Leveranssätt";
+    public static final String KOMMENTAR = "Kommentar";
     public static final String ADRESS_NAMN = "Adress.Namn";
     public static final String ADRESS_ADRESS1 = "Adress.Adress1";
     public static final String ADRESS_ADRESS2 = "Adress.Adress2";
@@ -139,15 +146,22 @@ public class SSSupplierExporter {
         iColumns.setString(6, HEMSIDA, iCellFormat);
         iColumns.setString(7, KONTAKTPERSON, iCellFormat);
         iColumns.setString(8, ORGANISATIONSNUMMER, iCellFormat);
-        iColumns.setString(9, VART_KUNDNUMMER, iCellFormat);
-        iColumns.setString(10, BANKGIRO, iCellFormat);
-        iColumns.setString(11, PLUSGIRO, iCellFormat);
-        iColumns.setString(12, ADRESS_NAMN, iCellFormat);
-        iColumns.setString(13, ADRESS_ADRESS1, iCellFormat);
-        iColumns.setString(14, ADRESS_ADRESS2, iCellFormat);
-        iColumns.setString(15, ADRESS_POSTNUMMER, iCellFormat);
-        iColumns.setString(16, ADRESS_POSTORT, iCellFormat);
-        iColumns.setString(17, ADRESS_LAND, iCellFormat);
+        iColumns.setString(9, VAT_NUMMER, iCellFormat);
+        iColumns.setString(10, VART_KUNDNUMMER, iCellFormat);
+        iColumns.setString(11, UTBETALNINGSNUMMER, iCellFormat);
+        iColumns.setString(12, BANKGIRO, iCellFormat);
+        iColumns.setString(13, PLUSGIRO, iCellFormat);
+        iColumns.setString(14, VALUTA, iCellFormat);
+        iColumns.setString(15, BETALNINGSVILLKOR, iCellFormat);
+        iColumns.setString(16, LEVERANSVILLKOR, iCellFormat);
+        iColumns.setString(17, LEVERANSSATT, iCellFormat);
+        iColumns.setString(18, KOMMENTAR, iCellFormat);
+        iColumns.setString(19, ADRESS_NAMN, iCellFormat);
+        iColumns.setString(20, ADRESS_ADRESS1, iCellFormat);
+        iColumns.setString(21, ADRESS_ADRESS2, iCellFormat);
+        iColumns.setString(22, ADRESS_POSTNUMMER, iCellFormat);
+        iColumns.setString(23, ADRESS_POSTORT, iCellFormat);
+        iColumns.setString(24, ADRESS_LAND, iCellFormat);
 
         int iRowIndex = 1;
 
@@ -163,16 +177,22 @@ public class SSSupplierExporter {
             iRow.setString(6, iSupplier.getHomepage());
             iRow.setString(7, iSupplier.getYourContact());
             iRow.setString(8, iSupplier.getRegistrationNumber());
-            iRow.setString(9, iSupplier.getOurCustomerNr());
-            iRow.setString(10, iSupplier.getBankgiro());
-            iRow.setString(11, iSupplier.getPlusgiro());
-
-            iRow.setString(12, iSupplier.getAddress().getName());
-            iRow.setString(13, iSupplier.getAddress().getAddress1());
-            iRow.setString(14, iSupplier.getAddress().getAddress2());
-            iRow.setString(15, iSupplier.getAddress().getZipCode());
-            iRow.setString(16, iSupplier.getAddress().getCity());
-            iRow.setString(17, iSupplier.getAddress().getCountry());
+            iRow.setString(9, iSupplier.getVATNumber());
+            iRow.setString(10, iSupplier.getOurCustomerNr());
+            iRow.setString(11, iSupplier.getOutpaymentNumber() == null ? null : iSupplier.getOutpaymentNumber().toString());
+            iRow.setString(12, iSupplier.getBankgiro());
+            iRow.setString(13, iSupplier.getPlusgiro());
+            iRow.setString(14, iSupplier.getCurrency() == null ? null : iSupplier.getCurrency().getName());
+            iRow.setString(15, iSupplier.getPaymentTerm() == null ? null : iSupplier.getPaymentTerm().getName());
+            iRow.setString(16, iSupplier.getDeliveryTerm() == null ? null : iSupplier.getDeliveryTerm().getName());
+            iRow.setString(17, iSupplier.getDeliveryWay() == null ? null : iSupplier.getDeliveryWay().getName());
+            iRow.setString(18, iSupplier.getComment());
+            iRow.setString(19, iSupplier.getAddress().getName());
+            iRow.setString(20, iSupplier.getAddress().getAddress1());
+            iRow.setString(21, iSupplier.getAddress().getAddress2());
+            iRow.setString(22, iSupplier.getAddress().getZipCode());
+            iRow.setString(23, iSupplier.getAddress().getCity());
+            iRow.setString(24, iSupplier.getAddress().getCountry());
 
             iRowIndex++;
         }
@@ -211,6 +231,7 @@ public class SSSupplierExporter {
                     iSupplier.getDeliveryWay() == null ? null : iSupplier.getDeliveryWay().getName());
             iFields.put("Email", iSupplier.getEMail());
             iFields.put("CompanyNo", iSupplier.getRegistrationNumber());
+            iFields.put("VATRegNo", iSupplier.getVATNumber());
             iFields.put("Telefax", iSupplier.getTelefax());
             iFields.put("Telephone", iSupplier.getPhone1());
             iFields.put("Telephone2", iSupplier.getPhone2());

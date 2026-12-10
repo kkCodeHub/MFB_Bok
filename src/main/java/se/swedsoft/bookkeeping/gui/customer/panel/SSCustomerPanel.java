@@ -50,6 +50,8 @@ public class SSCustomerPanel {
     private JTextField iOurContactPerson;
     private JTextField iOrginisationNumber;
     private JTextField iEMail;
+
+    private JTextField iHomepage;
     private JTextField iTelefax;
     private JTextField iPhone;
     private JTextField iPhone2;
@@ -182,6 +184,7 @@ public class SSCustomerPanel {
         iCustomer.setName(iName.getText());
         // E-post
         iCustomer.setEMail(iEMail.getText());
+        iCustomer.setHomepage(iHomepage.getText());
         // Telefon
         iCustomer.setPhone1(iPhone.getText());
         // Telefon 2
@@ -268,6 +271,7 @@ public class SSCustomerPanel {
         iName.setText(iCustomer.getName());
         // E-post
         iEMail.setText(iCustomer.getEMail());
+        iHomepage.setText(iCustomer.getHomepage());
         // Telefon
         iPhone.setText(iCustomer.getPhone1());
         // Telefon 2
@@ -381,6 +385,15 @@ public class SSCustomerPanel {
         });
 
         iName.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    SwingUtilities.invokeLater(() -> iHomepage.requestFocusInWindow());
+                }
+            }
+        });
+
+        iHomepage.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {

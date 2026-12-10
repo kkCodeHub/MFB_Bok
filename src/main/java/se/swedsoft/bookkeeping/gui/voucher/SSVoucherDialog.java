@@ -69,6 +69,7 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                         }
 
                         SSAccountingContext.addVoucher(iVoucher, false);
+                        iPanel.markUsedTemplates();
 
                         if (iPanel.isStoreAsTemplate()) {
                             SSAccountingContext.addVoucherTemplate(new SSVoucherTemplate(iVoucher));
@@ -122,6 +123,7 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                 SSVoucher iVoucher = iPanel.getVoucher();
 
                 SSAccountingContext.addVoucher(iVoucher, false);
+                iPanel.markUsedTemplates();
                 SSVoucherFrame.fireTableDataChanged();
             }
         });
@@ -161,6 +163,7 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                         }
 
                         SSAccountingContext.updateVoucher(iVoucher1);
+                        iPanel.markUsedTemplates();
                         Optional<SSVoucher> iSavedVoucher = SSAccountingContext.getVoucher(iVoucher1);
 
                         if (iPanel.isStoreAsTemplate()) {
@@ -212,9 +215,9 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                 SSVoucher iVoucher = iPanel.getVoucher();
 
                 SSAccountingContext.updateVoucher(iVoucher);
+                iPanel.markUsedTemplates();
                 Optional<SSVoucher> iSavedVoucher = SSAccountingContext.getVoucher(iVoucher);
                 SSVoucherFrame.updateEditedVoucher(iOriginalVoucher, iSavedVoucher.orElse(iVoucher));
-
             }
         });
         iDialog.setSize(800, 600);
@@ -281,7 +284,7 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                         }
 
                         SSAccountingContext.addVoucher(iVoucher1, false);
-
+                        iPanel.markUsedTemplates();
                         if (iPanel.isStoreAsTemplate()) {
                             SSAccountingContext.addVoucherTemplate(new SSVoucherTemplate(iVoucher1));
                             iPanel.updateAccounts();
@@ -335,6 +338,7 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                 SSVoucher iVoucher = iPanel.getVoucher();
 
                 SSAccountingContext.addVoucher(iVoucher, false);
+                iPanel.markUsedTemplates();
 
                 iOriginal.setCorrectedBy(iVoucher);
                 SSAccountingContext.updateVoucher(iVoucher);

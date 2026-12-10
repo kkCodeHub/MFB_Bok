@@ -58,6 +58,7 @@ class SSSupplierXmlRoundTripIntegrationTest {
         iSupplier.setYourContact("Er Kontakt");
         iSupplier.setEMail("xml.lev@fribok.se");
         iSupplier.setRegistrationNumber("556000-1234");
+        iSupplier.setVATNumber("SE556000123401");
         iSupplier.setTelefax("08-111111");
         iSupplier.setPhone1("08-123456");
         iSupplier.setPhone2("070-123456");
@@ -88,6 +89,7 @@ class SSSupplierXmlRoundTripIntegrationTest {
             assertThat(i.getYourContact()).isEqualTo("Er Kontakt");
             assertThat(i.getEMail()).isEqualTo("xml.lev@fribok.se");
             assertThat(i.getRegistrationNumber()).isEqualTo("556000-1234");
+            assertThat(i.getVATNumber()).isEqualTo("SE556000123401");
             assertThat(i.getTelefax()).isEqualTo("08-111111");
             assertThat(i.getPhone1()).isEqualTo("08-123456");
             assertThat(i.getPhone2()).isEqualTo("070-123456");
