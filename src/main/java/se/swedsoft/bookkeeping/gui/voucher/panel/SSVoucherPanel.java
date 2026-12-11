@@ -22,6 +22,7 @@ import se.swedsoft.bookkeeping.gui.util.table.actions.SSTraversalAction;
 import se.swedsoft.bookkeeping.gui.util.table.editors.SSBigDecimalCellEditor;
 import se.swedsoft.bookkeeping.gui.util.Calculator.SSCalculatorFieldHost;
 import se.swedsoft.bookkeeping.gui.util.Calculator.SwingCalculator;
+import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherAccountCellRenderer;
 import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherRowTableModel;
 import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherVerifier;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.SSVoucherTemplateFrame;
@@ -38,6 +39,8 @@ import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -113,6 +116,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     public static boolean iAccountChanged;
     public static boolean iDebetChanged;
     public static boolean iCreditChanged;
+    private final Map<SSVoucherRow, List<SSVoucherRow>> iGeneratedRows = new IdentityHashMap<>();
     private SSBigDecimalTextField iSaldo;
     private JTextField textField1;
     private SSBigDecimalTextField SSBigDecimalTextField1;
@@ -141,6 +145,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iTable.setSelectionForeground(Color.BLACK);
 
         iModel.setupTable(iTable, true);
+        applyAccountCellRenderer();
         applyDebetCreditCellEditor();
         iModel.addTableModelListener(this);
 
@@ -430,45 +435,44 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
                 l -> {
 
 
-                        int iRow = l.getFirstRow();
-                        SSVoucherRow iVoucherRow = iModel.getObject(iRow);
+                        boolean iAccount = iAccountChanged;
+                        boolean iDebet = iDebetChanged;
+                        boolean iCredit = iCreditChanged;
 
-                        if (iAccountChanged) {
-                            iAccountChanged = false;
-                            SSAutoDist iAutoDist = getAutoDistForAccount(iVoucherRow);
-
-                            if (iAutoDist != null) {
-                                if (!iAutoDist.getAmount().equals(new BigDecimal(0))) {
-                                    if (SSQueryDialog.showDialog(SSMainFrame.getInstance(),
-                                            SSBundle.getBundle(), "voucherframe.doautodist")
-                                            == JOptionPane.YES_OPTION) {
-                                        doAutoDistributionForAmount(iAutoDist, iVoucherRow);
-                                    }
-                                }
-                            }
-                        } else if (iDebetChanged) {
-                            iDebetChanged = false;
-                            SSAutoDist iAutoDist = getAutoDistForAccount(iVoucherRow);
-
-                            if (iAutoDist != null) {
-                                if (SSQueryDialog.showDialog(SSMainFrame.getInstance(),
-                                        SSBundle.getBundle(), "voucherframe.doautodist")
-                                        == JOptionPane.YES_OPTION) {
-                                    doAutoDistributionForRows(iAutoDist, iVoucherRow.getDebet());
-                                }
-                            }
-                        } else if (iCreditChanged) {
-                            iCreditChanged = false;
-                            SSAutoDist iAutoDist = getAutoDistForAccount(iVoucherRow);
-
-                            if (iAutoDist != null) {
-                                if (SSQueryDialog.showDialog(SSMainFrame.getInstance(),
-                                        SSBundle.getBundle(), "voucherframe.doautodist")
-                                        == JOptionPane.YES_OPTION) {
-                                    doAutoDistributionForRows(iAutoDist, iVoucherRow.getCredit());
-                                }
-                            }
+                        if (!iAccount && !iDebet && !iCredit) {
+                            return;
                         }
+                        iAccountChanged = false;
+                        iDebetChanged = false;
+                        iCreditChanged = false;
+
+                        int iRow = l.getFirstRow();
+
+                        if (iRow < 0 || iRow >= iModel.getRowCount()) {
+                            return;
+                        }
+                        SSVoucherRow iVoucherRow = iModel.getObject(iRow);
+                        SSAutoDist iAutoDist = getAutoDistForAccount(iVoucherRow);
+
+                        if (iAutoDist == null) {
+                            return;
+                        }
+                        // Deferred so that SSEditableTableModel.setValueAt has finished adding the edited row
+                        SwingUtilities.invokeLater(() -> {
+                            if (iAccount) {
+                                BigDecimal iPreset = iAutoDist.getAmount();
+
+                                if (iPreset != null && iPreset.signum() != 0 && askAutoDist()) {
+                                    doAutoDistributionForAmount(iAutoDist, iVoucherRow);
+                                }
+                            } else {
+                                BigDecimal iValue = iDebet ? iVoucherRow.getDebet() : iVoucherRow.getCredit();
+
+                                if (iValue != null && iValue.signum() != 0 && askAutoDist()) {
+                                    doAutoDistributionForRows(iAutoDist, iVoucherRow, iValue.abs());
+                                }
+                            }
+                        });
 
                     });
 
@@ -481,10 +485,15 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         return iReopenDialog.isSelected();
     }
 
+    private boolean askAutoDist() {
+        return SSQueryDialog.showDialog(SSMainFrame.getInstance(), SSBundle.getBundle(),
+                "voucherframe.doautodist") == JOptionPane.YES_OPTION;
+    }
+
     private SSAutoDist getAutoDistForAccount(SSVoucherRow iVoucherRow) {
         if (iVoucherRow.getAccountNr() != null) {
             for (SSAutoDist iAutoDist : SSAccountingContext.getAutoDists()) {
-                if (iAutoDist.getNumber().equals(iVoucherRow.getAccountNr())) {
+                if (iVoucherRow.getAccountNr().equals(iAutoDist.getNumber())) {
                     return iAutoDist;
                 }
             }
@@ -492,104 +501,55 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         return null;
     }
 
-    private void doAutoDistributionForRows(SSAutoDist iAutoDist, BigDecimal iValue) {
-        BigDecimal iDebet = null;
-        BigDecimal iCredit = null;
-        SSNewProject iProject = null;
-        SSNewResultUnit iResultUnit = null;
-
-        for (SSAutoDistRow iAutoDistRow : iAutoDist.getRows()) {
-            SSVoucherRow iVoucherRow = null;
-
-            iProject = iAutoDistRow.getProject();
-            iResultUnit = iAutoDistRow.getResultUnit();
-            if (iAutoDistRow.getPercentage() != null && iValue != null) {
-                if (iAutoDistRow.getPercentage().doubleValue() < 0.0) {
-                    BigDecimal iPercent = iAutoDistRow.getPercentage().multiply(
-                            new BigDecimal(-1));
-
-                    iCredit = iPercent.divide(new BigDecimal(100)).multiply(iValue);
-                    iDebet = null;
-                } else if (iAutoDistRow.getPercentage().doubleValue() > 0.0) {
-                    iDebet = iAutoDistRow.getPercentage().divide(new BigDecimal(100)).multiply(
-                            iValue);
-                    iCredit = null;
-                }
-            } else if (iAutoDistRow.getDebet() != null) {
-                iDebet = iAutoDistRow.getDebet();
-                iCredit = null;
-            } else if (iAutoDistRow.getCredit() != null) {
-                iCredit = iAutoDistRow.getCredit();
-                iDebet = null;
-            }
-            iVoucherRow = new SSVoucherRow(iAutoDistRow.getAccount(), iDebet, iCredit,
-                    iProject, iResultUnit);
-            iVoucher.addVoucherRow(iVoucherRow);
-        }
-    }
-
     private void doAutoDistributionForAmount(SSAutoDist iAutoDist, SSVoucherRow iRow) {
-        iVoucher.getRows().remove(iRow);
-        BigDecimal iValue = new BigDecimal(0);
+        BigDecimal iAmount = iAutoDist.getAmount();
 
-        if (iAutoDist.getAmount().doubleValue() < 0.0) {
-            iValue = iAutoDist.getAmount().multiply(new BigDecimal(-1));
-            iRow.setCredit(iValue);
+        if (iAmount.signum() < 0) {
+            iRow.setCredit(iAmount.negate());
             iRow.setDebet(null);
-        } else if (iAutoDist.getAmount().doubleValue() > 0.0) {
-            iValue = iAutoDist.getAmount();
-            iRow.setDebet(iValue);
+        } else {
+            iRow.setDebet(iAmount);
             iRow.setCredit(null);
         }
-        iVoucher.getRows().add(iRow);
+        doAutoDistributionForRows(iAutoDist, iRow, iAmount.abs());
+    }
 
-        List<SSVoucherRow> iRows = iVoucher.getRows();
+    /**
+     * Replaces the rows previously generated for the given row with new rows calculated from the autodist.
+     */
+    private void doAutoDistributionForRows(SSAutoDist iAutoDist, SSVoucherRow iMainRow, BigDecimal iValue) {
+        List<SSVoucherRow> iOld = iGeneratedRows.remove(iMainRow);
+
+        if (iOld != null) {
+            iModel.getObjects().removeIf(r -> iOld.stream().anyMatch(o -> o == r));
+        }
+        List<SSVoucherRow> iNew = new ArrayList<>();
 
         for (SSAutoDistRow iAutoDistRow : iAutoDist.getRows()) {
             BigDecimal iDebet = null;
             BigDecimal iCredit = null;
-            SSVoucherRow iVoucherRow = null;
-            SSNewProject iProject = iAutoDistRow.getProject();
-            SSNewResultUnit iResultUnit = iAutoDistRow.getResultUnit();
+            BigDecimal iPercent = iAutoDistRow.getPercentage();
 
-            if (iAutoDistRow.getPercentage() != null && iAutoDist.getAmount() != null) {
-                if (iAutoDistRow.getPercentage().doubleValue() < 0.0) {
-                    BigDecimal iPercent = iAutoDistRow.getPercentage().multiply(
-                            new BigDecimal(-1));
+            if (iPercent != null && iPercent.signum() != 0) {
+                BigDecimal iPart = iPercent.abs().multiply(iValue).divide(new BigDecimal(100), 2,
+                        RoundingMode.HALF_UP);
 
-                    if (iAutoDist.getAmount().doubleValue() < 0.0) {
-                        iCredit = iPercent.divide(new BigDecimal(100)).multiply(
-                                iAutoDist.getAmount().multiply(new BigDecimal(-1)));
-                        iDebet = null;
-                    } else {
-                        iCredit = iPercent.divide(new BigDecimal(100)).multiply(
-                                iAutoDist.getAmount());
-                        iDebet = null;
-                    }
-                } else if (iAutoDistRow.getPercentage().doubleValue() > 0.0) {
-                    if (iAutoDist.getAmount().doubleValue() < 0.0) {
-                        iDebet = iAutoDistRow.getPercentage().divide(new BigDecimal(100)).multiply(
-                                iAutoDist.getAmount().multiply(new BigDecimal(-1)));
-                        iCredit = null;
-                    } else {
-                        iDebet = iAutoDistRow.getPercentage().divide(new BigDecimal(100)).multiply(
-                                iAutoDist.getAmount());
-                        iCredit = null;
-                    }
+                if (iPercent.signum() > 0) {
+                    iDebet = iPart;
+                } else {
+                    iCredit = iPart;
                 }
-            } else if (iAutoDistRow.getDebet() != null) {
+            } else if (iAutoDistRow.getDebet() != null && iAutoDistRow.getDebet().signum() != 0) {
                 iDebet = iAutoDistRow.getDebet();
-                iCredit = null;
-            } else if (iAutoDistRow.getCredit() != null) {
+            } else if (iAutoDistRow.getCredit() != null && iAutoDistRow.getCredit().signum() != 0) {
                 iCredit = iAutoDistRow.getCredit();
-                iDebet = null;
             }
-            iVoucherRow = new SSVoucherRow(iAutoDistRow.getAccount(), iDebet, iCredit,
-                    iProject, iResultUnit);
-            iRows.add(iVoucherRow);
+            iNew.add(new SSVoucherRow(iAutoDistRow.getAccount(), iDebet, iCredit,
+                    iAutoDistRow.getProject(), iAutoDistRow.getResultUnit()));
         }
-        iVoucher.setVoucherRows(iRows);
-        iModel.setObjects(iVoucher.getRows());
+        iModel.getObjects().addAll(iNew);
+        iGeneratedRows.put(iMainRow, iNew);
+        iModel.fireTableDataChanged();
     }
 
     /**
@@ -688,6 +648,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
         iModel.setObjects(iVoucher.getRows(), iEditing);
         iModel.setupTable(iTable, true);
+        applyAccountCellRenderer();
         applyDebetCreditCellEditor();
 
         populateSeriesOptions();
@@ -897,6 +858,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
     public void updateAccounts() {
         iModel.setupTable(iTable);
+        applyAccountCellRenderer();
         applyDebetCreditCellEditor();
         updateVoucherTemplates();
     }
@@ -904,6 +866,15 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     public void setDebetCreditCalculatorEnabled(boolean enabled) {
         iDebetCreditCalculatorEnabled = enabled;
         applyDebetCreditCellEditor();
+    }
+
+    /**
+     * Registers a bold-aware account renderer for the "Konto" column,
+     * used only in the voucher row table so that accounts with a connected
+     * automatic distribution (SSAutoDist) are shown in bold.
+     */
+    private void applyAccountCellRenderer() {
+        iTable.setDefaultRenderer(SSAccount.class, new SSVoucherAccountCellRenderer());
     }
 
     private void applyDebetCreditCellEditor() {

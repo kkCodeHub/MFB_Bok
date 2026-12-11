@@ -12,6 +12,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.EventObject;
@@ -34,6 +36,17 @@ public class SSBigDecimalCellEditor extends AbstractCellEditor implements TableC
 
         iFormat.setMinimumFractionDigits(maxFractionDigits);
         iFormat.setMaximumFractionDigits(maxFractionDigits);
+
+        // Use the plain '-' character as minus sign, since some locales
+        // (e.g. sv_SE) default to a different minus sign character, making
+        // it impossible to type a negative value using the keyboard minus key.
+        if (iFormat instanceof DecimalFormat) {
+            DecimalFormat iDecimalFormat = (DecimalFormat) iFormat;
+            DecimalFormatSymbols iSymbols = iDecimalFormat.getDecimalFormatSymbols();
+
+            iSymbols.setMinusSign('-');
+            iDecimalFormat.setDecimalFormatSymbols(iSymbols);
+        }
 
         iTextField = new JFormattedTextField(iFormat);
 

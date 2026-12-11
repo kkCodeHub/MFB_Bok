@@ -6,6 +6,7 @@ import se.swedsoft.bookkeeping.data.system.SSAccountingContext;
 import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.autodist.util.SSAutoDistTableModel;
+import se.swedsoft.bookkeeping.gui.autodist.util.SSAutoDistToolTip;
 import se.swedsoft.bookkeeping.gui.util.SSBundle;
 import se.swedsoft.bookkeeping.gui.util.components.SSButton;
 import se.swedsoft.bookkeeping.gui.util.dialogs.SSErrorDialog;
@@ -188,6 +189,8 @@ public class SSAutoDistFrame extends SSDefaultTableFrame {
                         }
 
                     });
+
+        SSAutoDistToolTip.install(iTable, () -> iModel);
 
         JPanel iPanel = new JPanel();
 

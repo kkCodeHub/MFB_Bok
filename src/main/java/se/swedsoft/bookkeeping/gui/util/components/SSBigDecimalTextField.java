@@ -8,6 +8,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 
 
@@ -53,6 +55,17 @@ public class SSBigDecimalTextField extends JFormattedTextField {
         iFormat = NumberFormat.getNumberInstance();
         iFormat.setMinimumFractionDigits(2);
         iFormat.setMaximumFractionDigits(2);
+
+        // Use the plain '-' character as minus sign, since some locales
+        // (e.g. sv_SE) default to a different minus sign character, making
+        // it impossible to type a negative value using the keyboard minus key.
+        if (iFormat instanceof DecimalFormat) {
+            DecimalFormat iDecimalFormat = (DecimalFormat) iFormat;
+            DecimalFormatSymbols iSymbols = iDecimalFormat.getDecimalFormatSymbols();
+
+            iSymbols.setMinusSign('-');
+            iDecimalFormat.setDecimalFormatSymbols(iSymbols);
+        }
 
         NumberFormatter iFormatter = new NumberFormatter(iFormat);
 
