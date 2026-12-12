@@ -105,6 +105,11 @@ public class SSMainFrame extends JFrame {    private static final Logger LOG = L
         add(iDesktop, BorderLayout.CENTER);
         add(iStatusBar, BorderLayout.SOUTH);
 
+        // Add the fixed company logo in the top left corner of the desktop,
+        // on a layer below the internal frames so it never interferes with them.
+        SSDesktopLogoPanel iLogoPanel = new SSDesktopLogoPanel();
+        iDesktop.add(iLogoPanel, JLayeredPane.DEFAULT_LAYER - 1);
+
     }
 
     /**
