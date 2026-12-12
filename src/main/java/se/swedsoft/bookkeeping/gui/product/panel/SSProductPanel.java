@@ -181,10 +181,10 @@ public class SSProductPanel {
             iPurchaseAccountDescription.setText(iSelected == null ? "" : iSelected.getDescription());
         });
         iPurchaseAccount.setSelected(
-                SSAccountingContext.getAccount(4010), true);
+               SSAccountingContext.getAccount(4010), true);
 
-        iProject.setModel(SSProjectTableModel.getDropDownModel());
-        iProject.setSearchColumns(0);
+         iProject.setModel(SSProjectTableModel.getDropDownModel());
+         iProject.setSearchColumns(0);
         iProject.addSelectionListener(selected -> {
             SSNewProject iSelected = iProject.getSelected();
 

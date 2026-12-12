@@ -104,6 +104,13 @@ public class SSProduct implements SSTableSearchable {
             iDefaultAccounts.put(SSDefaultAccount.Purchases,
                     iCompany.getDefaultAccount(SSDefaultAccount.Purchases));
         }
+
+        // TEST: nollställ kontona explicit (containsKey=true, value=null) så att
+        // getDefaultAccount() inte faller tillbaka på enum-standardkonton.
+        // Simulerar en ny produkt utan förifyllt Försäljnings-/Inköpskonto.
+        // Ta bort dessa två rader för att återställa normal auto-ifyllnad.
+        iDefaultAccounts.put(SSDefaultAccount.Sales, null);
+        iDefaultAccounts.put(SSDefaultAccount.Purchases, null);
     }
 
     /**
