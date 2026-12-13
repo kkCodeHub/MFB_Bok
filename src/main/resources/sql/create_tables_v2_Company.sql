@@ -312,7 +312,7 @@ CREATE TABLE IF NOT EXISTS tbl_product (
 CREATE TABLE IF NOT EXISTS tbl_product_account (
     product_id         INTEGER       NOT NULL,
     account_type       VARCHAR(50)   NOT NULL,
-    account_nr         INTEGER       NOT NULL,
+    account_nr         INTEGER,
     CONSTRAINT pk_product_account PRIMARY KEY (product_id, account_type),
     CONSTRAINT fk_pa_product FOREIGN KEY (product_id) REFERENCES tbl_product(id)
 );

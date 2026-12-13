@@ -1,10 +1,12 @@
 package se.swedsoft.bookkeeping.gui.purchaseorder.util;
 
 
+import se.swedsoft.bookkeeping.calc.math.SSDefaultAccountMath;
 import se.swedsoft.bookkeeping.calc.math.SSProductQuantityValidator;
 import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.SSProduct;
 import se.swedsoft.bookkeeping.data.SSPurchaseOrderRow;
+import se.swedsoft.bookkeeping.data.common.SSDefaultAccount;
 import se.swedsoft.bookkeeping.data.common.SSUnit;
 import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
 import se.swedsoft.bookkeeping.data.system.SSProductContext;
@@ -16,6 +18,8 @@ import se.swedsoft.bookkeeping.gui.util.table.model.SSTableColumn;
 import se.swedsoft.bookkeeping.gui.util.table.model.SSTableModel;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.function.Supplier;
 
 
 /**
@@ -25,7 +29,43 @@ import java.math.BigDecimal;
  */
 public class SSPurchaseOrderRowTableModel extends SSTableModel<SSPurchaseOrderRow> {
 
+    // Hårdkodad fallback om varken produkten, det öppna dokumentets egen
+    // inköpskontoinställning eller företagsinställningarnas standardkonto
+    // har ett inköpskonto konfigurerat.
+    private static final int FALLBACK_PURCHASE_ACCOUNT_NR = 4000;
+
+    // Live-källa till det öppna dokumentets (inköpsorder m.fl.) egna
+    // standardkonton, flik "Konton" -> Inköp.
+    private static Supplier<Map<SSDefaultAccount, Integer>> iDocumentDefaultAccounts;
+
     private SSPurchaseOrderRow iEditing;
+
+    /**
+     * Sets the live source for the currently edited document's own default
+     * accounts. Used as a fallback for rows whose product has no purchase
+     * account of its own.
+     *
+     * @param iSupplier supplier that always returns the document's current default accounts
+     */
+    public static void setDocumentDefaultAccounts(Supplier<Map<SSDefaultAccount, Integer>> iSupplier) {
+        iDocumentDefaultAccounts = iSupplier;
+    }
+
+    /**
+     * Resolves the purchase account to use for a row whose product has no
+     * account of its own: dokumentets egen flik -> Inköp, därefter
+     * Företagsinställningar sida 5 "Konton" -> Inköp, därefter 4000.
+     *
+     * @param iObject the row to resolve and set the account number for
+     */
+    private static void resolveAccountFromProduct(SSPurchaseOrderRow iObject) {
+        iObject.setAccountNr(
+                SSDefaultAccountMath.resolveAccountNr(
+                        iObject.getAccountNr(),
+                        iDocumentDefaultAccounts,
+                        SSDefaultAccount.Purchases,
+                        FALLBACK_PURCHASE_ACCOUNT_NR));
+    }
 
     /**
      * Default constructor.
@@ -82,6 +122,7 @@ public class SSPurchaseOrderRowTableModel extends SSTableModel<SSPurchaseOrderRo
         public void setValue(SSPurchaseOrderRow iObject, Object iValue) {
             if (iValue instanceof SSProduct) {
                 iObject.setProduct((SSProduct) iValue);
+                resolveAccountFromProduct(iObject);
             } else {
                 iObject.setProductNr((String) iValue);
 
@@ -89,6 +130,9 @@ public class SSPurchaseOrderRowTableModel extends SSTableModel<SSPurchaseOrderRo
 
                 if (iObject.getUnit() == null) {
                     iObject.setUnit(iCompany.getStandardUnit());
+                }
+                if (iObject.getProduct() != null) {
+                    resolveAccountFromProduct(iObject);
                 }
             }
 

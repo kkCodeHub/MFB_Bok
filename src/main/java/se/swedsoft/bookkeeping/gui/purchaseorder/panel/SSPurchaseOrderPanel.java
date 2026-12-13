@@ -111,6 +111,9 @@ public class SSPurchaseOrderPanel {
         iTable.setSelectionForeground(Color.BLACK);
 
         iModel = new SSPurchaseOrderRowTableModel();
+        // Live-källa för dokumentets egna standardkonton -> Inköp, används som
+        // fallback när en produkt saknar eget inköpskonto.
+        SSPurchaseOrderRowTableModel.setDocumentDefaultAccounts(iDefaultAccounts::getDefaultAccounts);
         iModel.addColumn(SSPurchaseOrderRowTableModel.COLUMN_PRODUCT, true);
         iModel.addColumn(SSPurchaseOrderRowTableModel.COLUMN_DESCRIPTION, true);
         iModel.addColumn(SSPurchaseOrderRowTableModel.COLUMN_SUPPLIER_ARTICLE_NR, true);

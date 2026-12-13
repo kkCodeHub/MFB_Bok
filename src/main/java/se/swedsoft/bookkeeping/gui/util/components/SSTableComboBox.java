@@ -131,6 +131,18 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
                 stopEdit();
             }
         };
+        // Enter in the textfield: an empty textfield means no selection,
+        // otherwise select the highlighted row.
+        Action iTextFieldEnter = new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                if (isTextFieldEmpty()) {
+                    iSelectNull.actionPerformed(e);
+                } else {
+                    iSelectAndClose.actionPerformed(e);
+                }
+            }
+        };
+
         // The action for transferring the focus to the search table.
         Action iFocusTable = new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
@@ -152,6 +164,15 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER
                         || e.getKeyCode() == KeyEvent.VK_ESCAPE
                         || e.getKeyCode() == KeyEvent.VK_DELETE) {
+                    return;
+                }
+
+                // An empty textfield means no selection
+                if (isTextFieldEmpty()) {
+                    searchTable();
+                    iTable.clearSelection();
+                    setSelected(null, iSelected != null);
+                    startEdit();
                     return;
                 }
 
@@ -185,8 +206,7 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
         iTable.addDblClickListener(
                 e -> {
 
-                        iTextField.getActionMap().get("SELECT_ROW_AND_CLOSE_DROP_DOWN").actionPerformed(
-                                null);
+                        iSelectAndClose.actionPerformed(null);
 
                     });
 
@@ -211,7 +231,7 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
 
         iTextField.getActionMap().put("SELECT_NULL", iSelectNull);
         iTextField.getActionMap().put("FOCUS_DROP_DOWN_TABLE", iFocusTable);
-        iTextField.getActionMap().put("SELECT_ROW_AND_CLOSE_DROP_DOWN", iSelectAndClose);
+        iTextField.getActionMap().put("SELECT_ROW_AND_CLOSE_DROP_DOWN", iTextFieldEnter);
         iTable.getActionMap().put("SELECT_ROW_AND_CLOSE_DROP_DOWN", iSelectAndClose);
     }
 
@@ -373,6 +393,15 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
     }
 
     /**
+     * Returns the explicitly selected object without falling back to the first row.
+     *
+     * @return the selected object, or {@code null} if nothing is selected
+     */
+    public T getSelectedOrNull() {
+        return iSelected;
+    }
+
+    /**
      *
      * @return The first object
      */
@@ -419,6 +448,12 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
             return iTextField.getText();
         }
         return null;
+    }
+
+    private boolean isTextFieldEmpty() {
+        String iText = iTextField.getText();
+
+        return iText == null || iText.trim().isEmpty();
     }
 
     /**

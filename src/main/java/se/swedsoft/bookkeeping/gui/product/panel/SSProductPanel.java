@@ -168,20 +168,23 @@ public class SSProductPanel {
         iSellingAccount.setModel(SSAccountTableModel.getDropDownModel());
         iSellingAccount.setSearchColumns(0);
         iSellingAccount.addSelectionListener(selected -> {
-            SSAccount iSelected = iSellingAccount.getSelected();
+            SSAccount iSelected = iSellingAccount.getSelectedOrNull();
             iSellingAccountDescription.setText(iSelected == null ? "" : iSelected.getDescription());
         });
-        iSellingAccount.setSelected(
-                SSAccountingContext.getAccount(3041), true);
+        // Inget konto ska vara förvalt vid panelskapande (varken för ny eller
+        // befintlig produkt) - setProduct() ansvarar för att sätta rätt värde
+        // (eller lämna tomt) för den aktuella produkten.
+        iSellingAccount.setSelected(null, true);
 
         iPurchaseAccount.setModel(SSAccountTableModel.getDropDownModel());
         iPurchaseAccount.setSearchColumns(0);
         iPurchaseAccount.addSelectionListener(selected -> {
-            SSAccount iSelected = iPurchaseAccount.getSelected();
+            SSAccount iSelected = iPurchaseAccount.getSelectedOrNull();
             iPurchaseAccountDescription.setText(iSelected == null ? "" : iSelected.getDescription());
         });
-        iPurchaseAccount.setSelected(
-               SSAccountingContext.getAccount(4010), true);
+        // Inget konto ska vara förvalt vid panelskapande, se motsvarande
+        // kommentar för iSellingAccount ovan.
+        iPurchaseAccount.setSelected(null, true);
 
          iProject.setModel(SSProjectTableModel.getDropDownModel());
          iProject.setSearchColumns(0);
@@ -385,17 +388,21 @@ public class SSProductPanel {
 
         SSAccountPlan iAccountPlan = SSAccountingContext.getCurrentAccountPlan();
 
+        // Sätt kontona explicit till null om produkten saknar konto, i stället
+        // för att gå via iAccountPlan.getAccount(null) (vilket skulle göra
+        // nollställningen beroende av att iAccountPlan inte är null).
+        Integer iSellingAccountNr = iProduct.getDefaultAccount(SSDefaultAccount.Sales);
+        if (iSellingAccountNr == null) {
+            iSellingAccount.setSelected(null, true);
+        } else if (iAccountPlan != null) {
+            iSellingAccount.setSelected(iAccountPlan.getAccount(iSellingAccountNr), true);
+        }
 
-
-        if (iAccountPlan != null) {
-            iSellingAccount.setSelected(
-                    iAccountPlan.getAccount(
-                            iProduct.getDefaultAccount(SSDefaultAccount.Sales)),
-                            true);
-            iPurchaseAccount.setSelected(
-                    iAccountPlan.getAccount(
-                            iProduct.getDefaultAccount(SSDefaultAccount.Purchases)),
-                            true);
+        Integer iPurchaseAccountNr = iProduct.getDefaultAccount(SSDefaultAccount.Purchases);
+        if (iPurchaseAccountNr == null) {
+            iPurchaseAccount.setSelected(null, true);
+        } else if (iAccountPlan != null) {
+            iPurchaseAccount.setSelected(iAccountPlan.getAccount(iPurchaseAccountNr), true);
         }
         if (iProduct.getProjectNr() != null) {
             for (SSNewProject pProject : SSProjectContext.getProjects()) {
@@ -458,9 +465,13 @@ public class SSProductPanel {
         // Beskrivningar på alternativa språk
         iProduct.setDescriptions(iDescriptions.getValues());
 
+        SSAccount iSelectedPurchaseAccount = iPurchaseAccount.getSelectedOrNull();
+        SSAccount iSelectedSellingAccount = iSellingAccount.getSelectedOrNull();
+
         iProduct.setDefaultAccount(SSDefaultAccount.Purchases,
-                iPurchaseAccount.getSelected());
-        iProduct.setDefaultAccount(SSDefaultAccount.Sales, iSellingAccount.getSelected());
+                iSelectedPurchaseAccount == null ? null : iSelectedPurchaseAccount.getNumber());
+        iProduct.setDefaultAccount(SSDefaultAccount.Sales,
+                iSelectedSellingAccount == null ? null : iSelectedSellingAccount.getNumber());
 
         if (iProject.getText() != null && !iProject.getText().isEmpty()) {
             iProduct.setProject(iProject.getSelected());

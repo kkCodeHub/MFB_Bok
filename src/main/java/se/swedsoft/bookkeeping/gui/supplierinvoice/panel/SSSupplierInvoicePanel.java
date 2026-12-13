@@ -135,6 +135,9 @@ public class SSSupplierInvoicePanel implements ActionListener {
         iTable.setSelectionForeground(Color.BLACK);
 
         iModel = new SSSupplierInvoiceRowTableModel();
+        // Live-källa för dokumentets egna standardkonton -> Inköp, används som
+        // fallback när en produkt saknar eget inköpskonto.
+        SSSupplierInvoiceRowTableModel.setDocumentDefaultAccounts(iDefaultAccounts::getDefaultAccounts);
         iModel.addColumn(SSSupplierInvoiceRowTableModel.COLUMN_PRODUCT, true);
         iModel.addColumn(SSSupplierInvoiceRowTableModel.COLUMN_DESCRIPTION, true);
         iModel.addColumn(SSSupplierInvoiceRowTableModel.COLUMN_UNITPRICE, true);

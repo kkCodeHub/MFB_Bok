@@ -98,19 +98,11 @@ public class SSProduct implements SSTableSearchable {
 
         if (iCompany != null) {
             iUnit = iCompany.getStandardUnit();
-
-            iDefaultAccounts.put(SSDefaultAccount.Sales,
-                    iCompany.getDefaultAccount(SSDefaultAccount.Sales));
-            iDefaultAccounts.put(SSDefaultAccount.Purchases,
-                    iCompany.getDefaultAccount(SSDefaultAccount.Purchases));
         }
 
-        // TEST: nollställ kontona explicit (containsKey=true, value=null) så att
-        // getDefaultAccount() inte faller tillbaka på enum-standardkonton.
-        // Simulerar en ny produkt utan förifyllt Försäljnings-/Inköpskonto.
-        // Ta bort dessa två rader för att återställa normal auto-ifyllnad.
-        iDefaultAccounts.put(SSDefaultAccount.Sales, null);
-        iDefaultAccounts.put(SSDefaultAccount.Purchases, null);
+        // En ny produkt ska inte ha något förifyllt Försäljnings-/Inköpskonto -
+        // iDefaultAccounts lämnas tomt (getDefaultAccount(SSDefaultAccount)
+        // returnerar null när kontot saknas, se SSProduct.getDefaultAccount).
     }
 
     /**
@@ -631,6 +623,11 @@ public class SSProduct implements SSTableSearchable {
     // //////////////////////////////////////////////////
 
     /**
+     * Returnerar produktens konto för given kontotyp (Sales/Purchases m.fl.),
+     * eller {@code null} om produkten inte har ett eget konto konfigurerat.
+     * Faller INTE tillbaka till kontotypens hårdkodade standardnummer
+     * ({@link SSDefaultAccount#getDefaultAccountNumber()}) - anropande kod
+     * (t.ex. fakturarader) ansvarar själv för eventuell vidare fallback-logik.
      *
      * @param iDefaultAccount
      */
@@ -639,11 +636,7 @@ public class SSProduct implements SSTableSearchable {
             iDefaultAccounts = new HashMap<>();
         }
 
-        if (iDefaultAccounts.containsKey(iDefaultAccount)) {
-            return iDefaultAccounts.get(iDefaultAccount);
-        } else {
-            return iDefaultAccount.getDefaultAccountNumber();
-        }
+        return iDefaultAccounts.get(iDefaultAccount);
     }
 
     /**

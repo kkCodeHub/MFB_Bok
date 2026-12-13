@@ -3,9 +3,11 @@ package se.swedsoft.bookkeeping.gui.invoice.util;
 
 import se.swedsoft.bookkeeping.data.*;
 import se.swedsoft.bookkeeping.data.base.SSSaleRow;
+import se.swedsoft.bookkeeping.data.common.SSDefaultAccount;
 import se.swedsoft.bookkeeping.data.common.SSTaxCode;
 import se.swedsoft.bookkeeping.data.common.SSUnit;
 import se.swedsoft.bookkeeping.data.system.SSDB;
+import se.swedsoft.bookkeeping.calc.math.SSDefaultAccountMath;
 import se.swedsoft.bookkeeping.calc.math.SSProductQuantityValidator;
 import se.swedsoft.bookkeeping.gui.util.SSBundle;
 import se.swedsoft.bookkeeping.gui.util.SSQuantityPresentationUtil;
@@ -15,6 +17,8 @@ import se.swedsoft.bookkeeping.gui.util.table.model.SSEditableTableModel;
 import se.swedsoft.bookkeeping.gui.util.table.model.SSTableColumn;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.function.Supplier;
 
 
 /**
@@ -24,7 +28,43 @@ import java.math.BigDecimal;
  */
 public class SSInvoiceRowTableModel extends SSEditableTableModel<SSSaleRow> {
 
+    // Hårdkodad fallback om varken produkten, det öppna dokumentets flik
+    // "Konton och moms" eller företagsinställningarnas standardkonto har ett
+    // försäljningskonto konfigurerat.
+    private static final int FALLBACK_SALES_ACCOUNT_NR = 3000;
+
     private static SSCustomer iCustomer;
+
+    // Live-källa till det öppna dokumentets (faktura/order/offert m.fl.) egna
+    // standardkonton, flik "Konton och moms" -> Försäljning.
+    private static Supplier<Map<SSDefaultAccount, Integer>> iDocumentDefaultAccounts;
+
+    /**
+     * Sets the live source for the currently edited document's own default
+     * accounts (flik "Konton och moms"). Used as a fallback for rows whose
+     * product has no sales account of its own.
+     *
+     * @param iSupplier supplier that always returns the document's current default accounts
+     */
+    public static void setDocumentDefaultAccounts(Supplier<Map<SSDefaultAccount, Integer>> iSupplier) {
+        iDocumentDefaultAccounts = iSupplier;
+    }
+
+    /**
+     * Resolves the sales account to use for a row whose product has no
+     * account of its own: flik "Konton och moms" -> Försäljning, därefter
+     * Företagsinställningar sida 5 "Konton" -> Försäljning, därefter 3000.
+     *
+     * @param iObject the row to resolve and set the account number for
+     */
+    private static void resolveAccountFromProduct(SSSaleRow iObject) {
+        iObject.setAccountNr(
+                SSDefaultAccountMath.resolveAccountNr(
+                        iObject.getAccountNr(),
+                        iDocumentDefaultAccounts,
+                        SSDefaultAccount.Sales,
+                        FALLBACK_SALES_ACCOUNT_NR));
+    }
 
     /**
      *
@@ -83,6 +123,7 @@ public class SSInvoiceRowTableModel extends SSEditableTableModel<SSSaleRow> {
                             iObject.getProduct().getProject(
                                     iObject.getProduct().getProjectNr()).orElse(null));
                 }
+                resolveAccountFromProduct(iObject);
             } else {
                 iObject.setProductNr((String) iValue);
 
@@ -109,6 +150,9 @@ public class SSInvoiceRowTableModel extends SSEditableTableModel<SSSaleRow> {
                 if (iObject.getProduct() != null
                         && iObject.getProduct().getProject() != null) {
                     iObject.setProject(iObject.getProduct().getProject());
+                }
+                if (iObject.getProduct() != null) {
+                    resolveAccountFromProduct(iObject);
                 }
 
             }

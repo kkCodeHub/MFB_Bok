@@ -150,6 +150,9 @@ public class SSOrderPanel {
         iTable.setSelectionForeground(Color.BLACK);
 
         iModel = new SSInvoiceRowTableModel();
+        // Live-källa för flik "Konton och moms" -> Försäljning, används som fallback
+        // när en produkt saknar eget försäljningskonto.
+        SSInvoiceRowTableModel.setDocumentDefaultAccounts(iDefaultAccounts::getDefaultAccounts);
         iModel.addColumn(SSInvoiceRowTableModel.COLUMN_PRODUCT, true);
         iModel.addColumn(SSInvoiceRowTableModel.COLUMN_DESCRIPTION, true);
         iModel.addColumn(SSInvoiceRowTableModel.COLUMN_UNITPRICE, true);
