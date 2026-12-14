@@ -32,12 +32,16 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.text.DateFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -2147,6 +2151,13 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
         final Integer iNumber = iAutoIncrement.getNumber(CUSTOMER_INVOICE_JOURNAL_COUNTER_KEY) + 1;
 
+        List<JournalDocumentVoucher<SSInvoice>> iDocumentVouchers = generateJournalVouchers(
+                iFiltered, SSInvoice::isCancelled, SSInvoice::generateVoucher);
+        if (!confirmJournalBalance(iMainFrame, iDocumentVouchers,
+                SSReportFactory::describeCustomerJournalDocument, "invoicejournal.validation")) {
+            return;
+        }
+
         SSVoucher iVoucher = new SSVoucher();
 
         iVoucher.setDescription(
@@ -2156,13 +2167,8 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                         iNumber));
         iVoucher.setLocalDate(iTo);
 
-        for (SSInvoice iInvoice : iFiltered) {
-            if (iInvoice.isCancelled()) {
-                continue;
-            }
-            SSVoucher iCurrent = iInvoice.generateVoucher();
-
-            for (SSVoucherRow iRow : iCurrent.getRows()) {
+        for (JournalDocumentVoucher<SSInvoice> iDocumentVoucher : iDocumentVouchers) {
+            for (SSVoucherRow iRow : iDocumentVoucher.voucher().getRows()) {
                 iVoucher.addVoucherRow(new SSVoucherRow(iRow));
             }
         }
@@ -2342,6 +2348,133 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
             return false;
         }
         return true;
+    }
+
+    /**
+     * A journal document together with the voucher generated for it.
+     *
+     * @param document the invoice or credit invoice
+     * @param voucher  the voucher generated for the document
+     * @param <T>      the document type
+     */
+    record JournalDocumentVoucher<T>(T document, SSVoucher voucher) {
+
+        /**
+         * @return the debet sum of the voucher rounded to two decimals
+         */
+        BigDecimal debetSum() {
+            return SSVoucherMath.getDebetSum(voucher).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        /**
+         * @return the credit sum of the voucher rounded to two decimals
+         */
+        BigDecimal creditSum() {
+            return SSVoucherMath.getCreditSum(voucher).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        /**
+         * @return true if debet and credit are exactly equal to two decimals
+         */
+        boolean isBalanced() {
+            return debetSum().compareTo(creditSum()) == 0;
+        }
+    }
+
+    /**
+     * Generates one voucher per non-cancelled document, in list order.
+     *
+     * @param pDocuments  the documents to generate vouchers for
+     * @param pCancelled  returns true for cancelled documents, which are skipped
+     * @param pGenerator  generates the voucher for a document
+     * @param <T>         the document type
+     * @return the generated vouchers
+     */
+    static <T> List<JournalDocumentVoucher<T>> generateJournalVouchers(List<T> pDocuments,
+                                                                     Predicate<T> pCancelled,
+                                                                     Function<T, SSVoucher> pGenerator) {
+        List<JournalDocumentVoucher<T>> iResult = new LinkedList<>();
+        for (T iDocument : pDocuments) {
+            if (pCancelled.test(iDocument)) {
+                continue;
+            }
+            iResult.add(new JournalDocumentVoucher<>(iDocument, pGenerator.apply(iDocument)));
+        }
+        return iResult;
+    }
+
+    /**
+     * @param pVouchers the generated journal vouchers
+     * @param <T>       the document type
+     * @return the vouchers whose debet and credit sums differ
+     */
+    static <T> List<JournalDocumentVoucher<T>> findUnbalancedJournalVouchers(
+            List<JournalDocumentVoucher<T>> pVouchers) {
+        return pVouchers.stream()
+                .filter(iVoucher -> !iVoucher.isBalanced())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Builds an HTML list with one line per unbalanced document.
+     *
+     * @param pUnbalanced the unbalanced vouchers
+     * @param pLabel      returns the display label for a document
+     * @param pRowKey     bundle key for one line, formatted with label, debet and credit
+     * @param <T>         the document type
+     * @return the HTML lines
+     */
+    static <T> String buildJournalBalanceErrorList(List<JournalDocumentVoucher<T>> pUnbalanced,
+                                                   Function<T, String> pLabel,
+                                                   String pRowKey) {
+        String iRowFormat = SSBundle.getBundle().getString(pRowKey);
+        StringBuilder iBuilder = new StringBuilder();
+        for (JournalDocumentVoucher<T> iVoucher : pUnbalanced) {
+            iBuilder.append(String.format(iRowFormat,
+                    pLabel.apply(iVoucher.document()),
+                    iVoucher.debetSum(),
+                    iVoucher.creditSum()));
+            iBuilder.append("<br>");
+        }
+        return iBuilder.toString();
+    }
+
+    /**
+     * Shows the result of the journal balance check.
+     *
+     * @param iMainFrame  the main frame
+     * @param pVouchers   the generated journal vouchers
+     * @param pLabel      returns the display label for a document
+     * @param pBundleKey  bundle key prefix for the dialogs
+     * @param <T>         the document type
+     * @return true if all vouchers balance and the journal may continue
+     */
+    private static <T> boolean confirmJournalBalance(SSMainFrame iMainFrame,
+                                                     List<JournalDocumentVoucher<T>> pVouchers,
+                                                     Function<T, String> pLabel,
+                                                     String pBundleKey) {
+        List<JournalDocumentVoucher<T>> iUnbalanced = findUnbalancedJournalVouchers(pVouchers);
+        if (iUnbalanced.isEmpty()) {
+            SSInformationDialog.showDialog(iMainFrame, pBundleKey + ".ok");
+            return true;
+        }
+        new SSErrorDialog(iMainFrame, pBundleKey + ".failed",
+                buildJournalBalanceErrorList(iUnbalanced, pLabel, pBundleKey + ".row"));
+        return false;
+    }
+
+    static String describeCustomerJournalDocument(SSInvoice pInvoice) {
+        String iTypeKey = pInvoice instanceof SSCreditInvoice
+                ? "invoicejournal.documenttype.creditinvoice"
+                : "invoicejournal.documenttype.invoice";
+        return SSBundle.getBundle().getString(iTypeKey) + " " + pInvoice.getNumber();
+    }
+
+    static String describeSupplierJournalDocument(SSSupplierInvoice pInvoice) {
+        String iTypeKey = pInvoice instanceof SSSupplierCreditInvoice
+                ? "supplierinvoicejournal.documenttype.creditinvoice"
+                : "supplierinvoicejournal.documenttype.invoice";
+        return SSBundle.getBundle().getString(iTypeKey) + " " + pInvoice.getNumber();
     }
 
     static List<SSInpayment> filterInpaymentsByJournalNumber(List<SSInpayment> pInpayments,
@@ -2751,6 +2884,13 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
        final Integer iNumber = iAutoIncrement.getNumber(pCounterKey) + 1;
 
+       List<JournalDocumentVoucher<SSSupplierInvoice>> iDocumentVouchers = generateJournalVouchers(
+               iFiltered, SSSupplierInvoice::isCancelled, SSSupplierInvoice::generateVoucher);
+       if (!confirmJournalBalance(iMainFrame, iDocumentVouchers,
+               SSReportFactory::describeSupplierJournalDocument, "supplierinvoicejournal.validation")) {
+           return;
+       }
+
        SSVoucher iVoucher = new SSVoucher();
        iVoucher.setDescription(
                String.format(
@@ -2758,12 +2898,8 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                        iNumber));
        iVoucher.setLocalDate(iTo);
 
-       for (SSSupplierInvoice iInvoice : iFiltered) {
-           if (iInvoice.isCancelled()) {
-               continue;
-           }
-           SSVoucher iCurrent = iInvoice.generateVoucher();
-           for (SSVoucherRow iRow : iCurrent.getRows()) {
+       for (JournalDocumentVoucher<SSSupplierInvoice> iDocumentVoucher : iDocumentVouchers) {
+           for (SSVoucherRow iRow : iDocumentVoucher.voucher().getRows()) {
                iVoucher.addVoucherRow(new SSVoucherRow(iRow));
            }
        }
