@@ -3,6 +3,7 @@ package se.swedsoft.bookkeeping.gui.creditinvoice;
 
 import se.swedsoft.bookkeeping.calc.math.SSOrderMath;
 import se.swedsoft.bookkeeping.calc.math.SSTenderMath;
+import se.swedsoft.bookkeeping.calc.math.SSVoucherMath;
 import se.swedsoft.bookkeeping.data.SSCreditInvoice;
 import se.swedsoft.bookkeeping.data.SSInvoice;
 import se.swedsoft.bookkeeping.data.SSNewAccountingYear;
@@ -29,6 +30,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ResourceBundle;
 
@@ -86,6 +89,11 @@ public class SSCreditInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iInvoice1.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iInvoice1.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iInvoice1.getVoucher()));
@@ -220,6 +228,11 @@ public class SSCreditInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iInvoice.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iInvoice.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iInvoice.getVoucher()));
@@ -323,6 +336,11 @@ public class SSCreditInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iInvoice.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iInvoice.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iInvoice.getVoucher()));
@@ -383,6 +401,14 @@ public class SSCreditInvoiceDialog {
         iDialog.setSize(800, 600);
         iDialog.setLocationRelativeTo(iMainFrame);
         iDialog.setVisible();
+    }
+
+    private static boolean isVoucherBalanced(SSVoucher pVoucher) {
+        if (pVoucher == null) {
+            return false;
+        }
+        BigDecimal iDebetMinusCredit = SSVoucherMath.getDebetMinusCreditSum(pVoucher);
+        return iDebetMinusCredit.setScale(2, RoundingMode.HALF_UP).signum() == 0;
     }
 
     private static boolean hasOpenAccountingYearForVoucherDate(SSVoucher pVoucher) {

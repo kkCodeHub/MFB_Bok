@@ -1,6 +1,7 @@
 package se.swedsoft.bookkeeping.gui.supplierinvoice;
 
 
+import se.swedsoft.bookkeeping.calc.math.SSVoucherMath;
 import se.swedsoft.bookkeeping.data.*;
 import se.swedsoft.bookkeeping.data.system.SSAccountingContext;
 import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
@@ -25,6 +26,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -74,6 +77,11 @@ public class SSSupplierInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iSupplierInvoice1.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iSupplierInvoice1.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iSupplierInvoice1.getVoucher()));
@@ -163,6 +171,11 @@ public class SSSupplierInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iSupplierInvoice1.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iSupplierInvoice1.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iSupplierInvoice1.getVoucher()));
@@ -286,6 +299,11 @@ public class SSSupplierInvoiceDialog {
                 }
 
                 if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iSupplierInvoice.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
                     if (!hasOpenAccountingYearForVoucherDate(iSupplierInvoice.getVoucher())) {
                         SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
                                 getVoucherAccountingYearLabel(iSupplierInvoice.getVoucher()));
@@ -379,6 +397,36 @@ public class SSSupplierInvoiceDialog {
 
                 assignNextNumberIfMissing(iSupplierInvoice);
                 SSSupplierInvoice iSupplierInvoice1 = iPanel.getSupplierInvoice();
+                boolean iSaveVoucher = false;
+
+                if (iPanel.isVoucherGenerated() && !iSupplierInvoice1.isEntered()) {
+                    int iResponse = SSQueryDialog.showDialog(iMainFrame, SSBundle.getBundle(),
+                            "invoiceframe.voucher.saveonclose");
+
+                    iSaveVoucher = iResponse == JOptionPane.OK_OPTION;
+                } else if (iSupplierInvoice1.isEntered()) {
+                    new SSInformationDialog(iMainFrame, "supplierinvoiceframe.entered");
+                }
+
+                if (iSaveVoucher) {
+                    if (!isVoucherBalanced(iSupplierInvoice1.getVoucher())) {
+                        SSQueryDialog.showDialog(iMainFrame, JOptionPane.DEFAULT_OPTION,
+                                "invoiceframe.voucher.notbalanced");
+                        return;
+                    }
+                    if (!hasOpenAccountingYearForVoucherDate(iSupplierInvoice1.getVoucher())) {
+                        SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
+                                getVoucherAccountingYearLabel(iSupplierInvoice1.getVoucher()));
+                        return;
+                    }
+                    iSupplierInvoice1.getVoucher().setSeries(
+                            SSAccountingContext.resolveVoucherSeriesForEventCode(
+                                    SSAccountingContext.VOUCHER_EVENT_CODE_SUPPLIER_INVOICE));
+                    SSAccountingContext.addVoucher(iSupplierInvoice1.getVoucher(), false);
+                    iSupplierInvoice1.setEntered();
+                } else if (!iSupplierInvoice1.isEntered()) {
+                    iSupplierInvoice1.setVoucher(new SSVoucher());
+                }
 
                 Repositories.supplierInvoices().add(iSupplierInvoice1);
 
@@ -423,6 +471,14 @@ public class SSSupplierInvoiceDialog {
         iDialog.setSize(800, 600);
         iDialog.setLocationRelativeTo(iMainFrame);
         iDialog.setVisible();
+    }
+
+    private static boolean isVoucherBalanced(SSVoucher pVoucher) {
+        if (pVoucher == null) {
+            return false;
+        }
+        BigDecimal iDebetMinusCredit = SSVoucherMath.getDebetMinusCreditSum(pVoucher);
+        return iDebetMinusCredit.setScale(2, RoundingMode.HALF_UP).signum() == 0;
     }
 
     private static boolean hasOpenAccountingYearForVoucherDate(SSVoucher pVoucher) {
