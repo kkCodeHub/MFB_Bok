@@ -54,17 +54,20 @@
         {
           "Rad": 1,
           "Produktnr": 1,
-          "Antal": 4
+          "Antal": 4,
+          "Konto": "3001"
         },
         {
           "Rad": 2,
           "Produktnr": 2,
-          "Antal": 3
+          "Antal": 3,
+          "Konto": "3001"
         },
         {
           "Rad": 3,
           "Produktnr": 3,
-          "Antal": 5
+          "Antal": 5,
+          "Konto": "3001"
         }
        ]
     },
@@ -76,17 +79,20 @@
         {
           "Rad": 1,
           "Produktnr": 3,
-          "Antal": 4
+          "Antal": 4,
+          "Konto": "3001"
         },
         {
           "Rad": 2,
           "Produktnr": 2,
-          "Antal": 3
+          "Antal": 3,
+          "Konto": "3001"
         },
         {
           "Rad": 3,
           "Produktnr": 1,
-          "Antal": 2
+          "Antal": 2,
+          "Konto": "3001"
         }
        ]
     },
@@ -97,12 +103,14 @@
         {
           "Rad": 1,
           "Produktnr": 1,
-          "Antal": 5
+          "Antal": 5,
+          "Konto": "3001"
         },
         {
           "Rad": 2,
           "Produktnr": 4,
-          "Antal": 2.5
+          "Antal": 2.5,
+          "Konto": "3001"
         }
        ]
     }

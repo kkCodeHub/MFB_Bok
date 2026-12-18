@@ -180,8 +180,8 @@ class SSOutpaymentParityRegressionTest {
 
         SSVoucher voucher = outpayment.generateVoucher();
 
-        int currencyProfitAccount = SSDefaultAccount.CurrencyProfit.getDefaultAccountNumber();
-        int currencyLossAccount = SSDefaultAccount.CurrencyLoss.getDefaultAccountNumber();
+        int currencyProfitAccount = 3960;
+        int currencyLossAccount = 7960;
         assertThat(voucher.getRows())
                 .noneMatch(voucherRow -> Objects.equals(voucherRow.getAccountNr(), currencyProfitAccount)
                         || Objects.equals(voucherRow.getAccountNr(), currencyLossAccount));

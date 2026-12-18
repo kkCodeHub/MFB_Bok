@@ -87,6 +87,11 @@ public class SSInvoicePrinter extends SSPrinter {
                     iBundle.getString("invoicereport.totalsum.normal"));
 
             return iBundle.getString("invoicereport.title.normal");
+        } else if (iInvoice.getType() == SSInvoiceType.INTEREST) {
+            addParameter("invoicereport.totalsum",
+                    iBundle.getString("invoicereport.totalsum.normal"));
+
+            return iBundle.getString("invoicereport.title.interest");
         } else {
             addParameter("invoicereport.totalsum",
                     iBundle.getString("invoicereport.totalsum.cash"));
@@ -102,8 +107,14 @@ public class SSInvoicePrinter extends SSPrinter {
      */
     @Override
     public String getFileName() {
-        String iKey = iInvoice.getType() == SSInvoiceType.NORMAL
-                ? "invoicereport.filename.normal" : "invoicereport.filename.cash";
+        String iKey;
+        if (iInvoice.getType() == SSInvoiceType.NORMAL) {
+            iKey = "invoicereport.filename.normal";
+        } else if (iInvoice.getType() == SSInvoiceType.INTEREST) {
+            iKey = "invoicereport.filename.interest";
+        } else {
+            iKey = "invoicereport.filename.cash";
+        }
 
         return SSPrintFileName.build(iBundle.getString(iKey), iInvoice.getNumber(), iInvoice.getCustomerNr(),
                 iInvoice.getLocalDate());

@@ -20,8 +20,6 @@ public enum SSDefaultAccount  {
     OutPayment(1930),
     // Kontant
     Cash(1910),
-    // Förskott från Kund
-    CustomerDebt(2420),
     // Leverantörsskuld
     SupplierDebt(2440),
     // Moms 1
@@ -40,10 +38,6 @@ public enum SSDefaultAccount  {
     Sales(3001),
     // Inköp
     Purchases(4010),
-    // Valutakursvinst
-    CurrencyProfit(3960),
-    // Valutakursförlust
-    CurrencyLoss(7960),
     // Öresavrundning
     Rounding(3740),
     // Ränteintäkt

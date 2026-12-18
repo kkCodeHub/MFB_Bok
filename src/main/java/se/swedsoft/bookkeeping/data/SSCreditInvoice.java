@@ -270,7 +270,7 @@ public class SSCreditInvoice extends SSInvoice {
         BigDecimal iRoundingSum = SSInvoiceMath.getRounding(this);
 
         // Add the total sum to the voucher
-        if (iType == SSInvoiceType.NORMAL) {
+        if (iType == SSInvoiceType.NORMAL || iType == SSInvoiceType.INTEREST) {
             iVoucher.addVoucherRow(
                     getDefaultAccount(iAccountPlan, SSDefaultAccount.CustomerClaim).orElse(null), null,
                     iTotalSum);

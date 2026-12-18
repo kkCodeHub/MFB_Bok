@@ -38,8 +38,6 @@ public class SSDefaultAccountPanel extends JPanel {
     private SSTableComboBox<SSAccount> iOutPayment;
     // Kontant
     private SSTableComboBox<SSAccount> iCash;
-    // Förskott från kund
-    private SSTableComboBox<SSAccount> iCustomerDebt;
     // Leverantörsskuld
     private SSTableComboBox<SSAccount> iSupplierDebt;
     // Moms 1
@@ -52,10 +50,6 @@ public class SSDefaultAccountPanel extends JPanel {
     private SSTableComboBox<SSAccount> iSales;
     // Inköp
     private SSTableComboBox<SSAccount> iPurchases;
-    // Valutakursvinst
-    private SSTableComboBox<SSAccount> iCurrencyProfit;
-    // Valutakursförlust
-    private SSTableComboBox<SSAccount> iCurrencyLoss;
     // Öresavrundning
     private SSTableComboBox<SSAccount> iRounding;
     // Ränteintäkt
@@ -71,8 +65,6 @@ public class SSDefaultAccountPanel extends JPanel {
     private JTextField iOutPaymentText;
     // Kontant
     private JTextField iCashText;
-    // Förskott från kund
-    private JTextField iCustomerDebtText;
     // Leverantörsskuld
     private JTextField iSupplierDebtText;
     // Moms 1
@@ -85,10 +77,6 @@ public class SSDefaultAccountPanel extends JPanel {
     private JTextField iSalesText;
     // Inköp
     private JTextField iPurchasesText;
-    // Valutakursvinst
-    private JTextField iCurrencyProfitText;
-    // Valutakursförlust
-    private JTextField iCurrencyLossText;
     // Öresavrundning
     private JTextField iRoundingText;
     // Ränteintäkt
@@ -113,8 +101,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iComboBoxes.put(SSDefaultAccount.OutPayment, iOutPayment);
         // Kontant
         iComboBoxes.put(SSDefaultAccount.Cash, iCash);
-        // Förskott från kund
-        iComboBoxes.put(SSDefaultAccount.CustomerDebt, iCustomerDebt);
         // Leverantörsskuld
         iComboBoxes.put(SSDefaultAccount.SupplierDebt, iSupplierDebt);
         // Moms 1
@@ -127,10 +113,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iComboBoxes.put(SSDefaultAccount.Sales, iSales);
         // Inköp
         iComboBoxes.put(SSDefaultAccount.Purchases, iPurchases);
-        // Valutakursvinst
-        iComboBoxes.put(SSDefaultAccount.CurrencyProfit, iCurrencyProfit);
-        // Valutakursförlust
-        iComboBoxes.put(SSDefaultAccount.CurrencyLoss, iCurrencyLoss);
         // Öresavrundning
         iComboBoxes.put(SSDefaultAccount.Rounding, iRounding);
         // Ränteintäkt
@@ -148,8 +130,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iTextFields.put(SSDefaultAccount.OutPayment, iOutPaymentText);
         // Kontant
         iTextFields.put(SSDefaultAccount.Cash, iCashText);
-        // Förskott från kund
-        iTextFields.put(SSDefaultAccount.CustomerDebt, iCustomerDebtText);
         // Leverantörsskuld
         iTextFields.put(SSDefaultAccount.SupplierDebt, iSupplierDebtText);
         // Moms 1
@@ -162,10 +142,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iTextFields.put(SSDefaultAccount.Sales, iSalesText);
         // Inköp
         iTextFields.put(SSDefaultAccount.Purchases, iPurchasesText);
-        // Valutakursvinst
-        iTextFields.put(SSDefaultAccount.CurrencyProfit, iCurrencyProfitText);
-        // Valutakursförlust
-        iTextFields.put(SSDefaultAccount.CurrencyLoss, iCurrencyLossText);
         // Öresavrundning
         iTextFields.put(SSDefaultAccount.Rounding, iRoundingText);
         // Ränteintäkt
@@ -269,8 +245,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iOutPayment = null;
         iCash.dispose();
         iCash = null;
-        iCustomerDebt.dispose();
-        iCustomerDebt = null;
         iSupplierDebt.dispose();
         iSupplierDebt = null;
         iTax1.dispose();
@@ -283,10 +257,6 @@ public class SSDefaultAccountPanel extends JPanel {
         iSales = null;
         iPurchases.dispose();
         iPurchases = null;
-        iCurrencyProfit.dispose();
-        iCurrencyProfit = null;
-        iCurrencyLoss.dispose();
-        iCurrencyLoss = null;
         iRounding.dispose();
         iRounding = null;
         iInterestProfit.dispose();
@@ -313,18 +283,12 @@ public class SSDefaultAccountPanel extends JPanel {
         iSalesText = null;
         iPurchasesText.removeAll();
         iPurchasesText = null;
-        iCurrencyProfitText.removeAll();
-        iCurrencyProfitText = null;
-        iCurrencyLossText.removeAll();
-        iCurrencyLossText = null;
         iRoundingText.removeAll();
         iRoundingText = null;
         iInterestProfitText.removeAll();
         iInterestProfitText = null;
         iIncommingTaxText.removeAll();
         iIncommingTaxText = null;
-        iCustomerDebtText.removeAll();
-        iCustomerDebtText = null;
     }
 
     private class SelectionListener implements SSSelectionListener<SSAccount> {
@@ -373,12 +337,6 @@ public class SSDefaultAccountPanel extends JPanel {
         sb.append("{iCash=").append(iCash);
         sb.append(", iCashText=").append(iCashText);
         sb.append(", iComboBoxes=").append(iComboBoxes);
-        sb.append(", iCurrencyLoss=").append(iCurrencyLoss);
-        sb.append(", iCurrencyLossText=").append(iCurrencyLossText);
-        sb.append(", iCurrencyProfit=").append(iCurrencyProfit);
-        sb.append(", iCurrencyProfitText=").append(iCurrencyProfitText);
-        sb.append(", iCustomerDebt=").append(iCustomerDebt);
-        sb.append(", iCustomerDebtText=").append(iCustomerDebtText);
         sb.append(", iCustomerClaim=").append(iCustomerClaim);
         sb.append(", iCustomerClaimText=").append(iCustomerClaimText);
         sb.append(", iDefaultAccounts=").append(iDefaultAccounts);
