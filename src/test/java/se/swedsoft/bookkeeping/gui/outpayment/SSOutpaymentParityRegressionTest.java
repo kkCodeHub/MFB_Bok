@@ -140,14 +140,14 @@ class SSOutpaymentParityRegressionTest {
     }
 
     @Test
-    void sumUsesPaymentAmountWithoutCurrencyConversion() {
+    void sumConvertsPaymentAmountToCompanyCurrency() {
         SSOutpayment outpayment = new SSOutpayment();
         SSOutpaymentRow row = new SSOutpaymentRow();
         row.setValue(new BigDecimal("100.00"));
         row.setCurrencyRate(new BigDecimal("2.000000"));
         outpayment.getRows().add(row);
 
-        assertThat(SSOutpaymentMath.getSum(outpayment)).isEqualByComparingTo("100.00");
+        assertThat(SSOutpaymentMath.getSum(outpayment)).isEqualByComparingTo("200.00");
     }
 
     @Test

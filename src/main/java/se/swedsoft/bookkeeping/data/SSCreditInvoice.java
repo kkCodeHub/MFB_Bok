@@ -1,7 +1,6 @@
 package se.swedsoft.bookkeeping.data;
 
 
-import se.swedsoft.bookkeeping.calc.math.SSInvoiceMath;
 import se.swedsoft.bookkeeping.calc.math.SSVoucherMath;
 import se.swedsoft.bookkeeping.calc.util.SSAutoIncrement;
 import se.swedsoft.bookkeeping.data.base.SSSaleRow;
@@ -262,12 +261,12 @@ public class SSCreditInvoice extends SSInvoice {
         iVoucher.setNumber(0);
         iVoucher.setDescription(String.format(iDescription, iNumber));
 
-        // Get the total sum for the sales
-        BigDecimal iTotalSum = SSInvoiceMath.getTotalSum(this);
-        // Get the tax sums for the sales
-        Map<SSTaxCode, BigDecimal> iTaxSum = SSInvoiceMath.getTaxSum(this);
-        // Get the required rounding for the sales
-        BigDecimal iRoundingSum = SSInvoiceMath.getRounding(this);
+        BigDecimal iRate = getVoucherCurrencyRate();
+        VoucherSums iSums = calculateVoucherSums(iRate);
+        Map<SSTaxCode, BigDecimal> iTaxSum = iSums.taxSum();
+        BigDecimal iTotalSum = iSums.totalSum();
+        BigDecimal iRoundingSum = iSums.roundingSum();
+        boolean iRoundingEnabled = iSums.roundingEnabled();
 
         // Add the total sum to the voucher
         if (iType == SSInvoiceType.NORMAL || iType == SSInvoiceType.INTEREST) {
@@ -281,7 +280,7 @@ public class SSCreditInvoice extends SSInvoice {
         }
 
         // Add the rounding
-        if (!se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().isRoundingOff()) {
+        if (iRoundingEnabled) {
             iVoucher.addVoucherRow(
                     getDefaultAccount(iAccountPlan, SSDefaultAccount.Rounding).orElse(null),
                     iRoundingSum);
@@ -304,7 +303,7 @@ public class SSCreditInvoice extends SSInvoice {
         for (SSSaleRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setDebet(iRow.getSum().orElse(null));
+            iVoucherRow.setDebet(iRow.getSum().map(iSum -> iSum.multiply(iRate)).orElse(null));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
@@ -326,10 +325,6 @@ public class SSCreditInvoice extends SSInvoice {
                     iRow.setCredit(null);
                 }
             }
-        }
-        // Convert all rows to the local currency
-        if (iCurrencyRate != null) {
-            SSVoucherMath.multiplyRowsBy(iVoucher, iCurrencyRate);
         }
 
         iVoucher = SSVoucherMath.compress(iVoucher);

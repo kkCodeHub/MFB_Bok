@@ -172,7 +172,7 @@ public class SSOutpaymentRow implements SSTableSearchable {
         if (iValue == null) {
             return Optional.empty();
         }
-        return Optional.of(iValue);
+        return Optional.of(SSOutpaymentMath.convertToLocal(this, iValue));
     }
 
     /**
@@ -183,7 +183,11 @@ public class SSOutpaymentRow implements SSTableSearchable {
      * @param iLocalValue
      */
     public void setLocalValue(BigDecimal iLocalValue) {
-        iValue = iLocalValue;
+        if (iLocalValue != null && iCurrencyRate != null && iCurrencyRate.signum() != 0) {
+            iValue = iLocalValue.divide(iCurrencyRate, 10, java.math.RoundingMode.HALF_UP);
+        } else {
+            iValue = iLocalValue;
+        }
     }
 
     // //////////////////////////////////////////////////

@@ -38,18 +38,24 @@ public class SSOutpaymentMath {
     }
 
     /**
-     * Outpayments are handled in a single currency. No conversion is applied.
+     * Converts a row value from the invoice currency to the company currency using the row currency rate.
      *
      * @param iRow   the outpayment row
      * @param iValue the amount
-     * @return the same amount
+     * @return the converted amount
      */
     public static BigDecimal convertToLocal(SSOutpaymentRow iRow, BigDecimal iValue) {
+        BigDecimal iCurrencyRate = iRow.getCurrencyRate();
+
+        if (iCurrencyRate != null && iValue != null) {
+            return iValue.multiply(iCurrencyRate);
+        }
+
         return iValue;
     }
 
     /**
-     * Get the sum for the outpayment in the single outpayment currency.
+     * Get the sum for the outpayment in the company currency.
      *
      * @param iOutpayment the outpayment
      * @return the sum
@@ -62,7 +68,7 @@ public class SSOutpaymentMath {
             BigDecimal iValue = iRow.getValue();
 
             if (iValue != null) {
-                iSum = iSum.add(iValue);
+                iSum = iSum.add(convertToLocal(iRow, iValue));
             }
         }
 

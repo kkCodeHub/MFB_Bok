@@ -18,6 +18,7 @@ import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -581,7 +582,13 @@ public class SSInvoice extends SSSale {
     }
 
     /**
+     * Generates the voucher (kontering) for this invoice in the company currency.
      *
+     * Each row net sum is first converted with the invoice currency rate (identity when no rate is set).
+     * Tax, rounding and total sums are then recalculated from the converted row sums, so that rounding
+     * to whole units is performed in the company currency.
+     *
+     * @return the generated voucher
      */
     public SSVoucher generateVoucher() {
         String iDescription = SSBundle.getBundle().getString(
@@ -594,12 +601,12 @@ public class SSInvoice extends SSSale {
         iVoucher.setNumber(0);
         iVoucher.setDescription(String.format(iDescription, iNumber));
 
-        // Get the total sum for the sales
-        BigDecimal iTotalSum = SSInvoiceMath.getTotalSum(this);
-        // Get the tax sums for the sales
-        Map<SSTaxCode, BigDecimal> iTaxSum = SSInvoiceMath.getTaxSum(this);
-        // Get the required rounding for the sales
-        BigDecimal iRoundingSum = SSInvoiceMath.getRounding(this);
+        BigDecimal iRate = getVoucherCurrencyRate();
+        VoucherSums iSums = calculateVoucherSums(iRate);
+        Map<SSTaxCode, BigDecimal> iTaxSum = iSums.taxSum();
+        BigDecimal iTotalSum = iSums.totalSum();
+        BigDecimal iRoundingSum = iSums.roundingSum();
+        boolean iRoundingEnabled = iSums.roundingEnabled();
 
         // Add the total sum to the voucher
         if (iType == SSInvoiceType.NORMAL || iType == SSInvoiceType.INTEREST) {
@@ -621,7 +628,7 @@ public class SSInvoice extends SSSale {
         }
 
         // Add the rounding
-        if (!se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().isRoundingOff()) {
+        if (iRoundingEnabled) {
             iVoucher.addVoucherRow(
                     getDefaultAccount(iAccountPlan, SSDefaultAccount.Rounding).orElse(null),
                     iRoundingSum.negate());
@@ -644,7 +651,7 @@ public class SSInvoice extends SSSale {
         for (SSSaleRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setCredit(iRow.getSum().orElse(null));
+            iVoucherRow.setCredit(iRow.getSum().map(iSum -> iSum.multiply(iRate)).orElse(null));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
@@ -668,11 +675,6 @@ public class SSInvoice extends SSSale {
             }
         }
 
-        // Convert all rows to the local currency
-        if (iCurrencyRate != null) {
-            SSVoucherMath.multiplyRowsBy(iVoucher, iCurrencyRate);
-        }
-
         iVoucher = SSVoucherMath.compress(iVoucher);
 
         // Filter out rows with 0.00 debet and 0.00 credit
@@ -684,6 +686,88 @@ public class SSInvoice extends SSSale {
         });
 
         return iVoucher;
+    }
+
+    /**
+     * Tax, total and rounding sums for a voucher, all expressed in the company currency.
+     *
+     * @param taxSum          converted tax sum per tax code
+     * @param totalSum        total sum, rounded to whole units when rounding is enabled
+     * @param roundingSum     total sum minus the unrounded total sum
+     * @param roundingEnabled true if the total sum is rounded to whole units
+     */
+    protected record VoucherSums(Map<SSTaxCode, BigDecimal> taxSum, BigDecimal totalSum,
+                                 BigDecimal roundingSum, boolean roundingEnabled) {
+    }
+
+    /**
+     * Returns the rate used to convert row sums to the company currency.
+     *
+     * @return the currency rate, or 1 when no rate is set
+     */
+    protected BigDecimal getVoucherCurrencyRate() {
+        return iCurrencyRate != null ? iCurrencyRate : BigDecimal.ONE;
+    }
+
+    /**
+     * Converts each row net sum with the given rate and recalculates tax (per row tax code), total and
+     * rounding from the converted row sums.
+     *
+     * @param pRate the currency rate to apply to each row net sum
+     * @return the calculated sums in the company currency
+     */
+    protected VoucherSums calculateVoucherSums(BigDecimal pRate) {
+        Map<SSTaxCode, BigDecimal> iTaxSum = new EnumMap<>(SSTaxCode.class);
+        for (SSTaxCode iTaxCode : SSTaxCode.values()) {
+            iTaxSum.put(iTaxCode, BigDecimal.ZERO);
+        }
+        BigDecimal iNetSum = BigDecimal.ZERO;
+
+        for (SSSaleRow iRow : iRows) {
+            BigDecimal iRowSum = iRow.getSum().orElse(null);
+            if (iRowSum == null) {
+                continue;
+            }
+            BigDecimal iConvertedRowSum = iRowSum.multiply(pRate);
+            iNetSum = iNetSum.add(iConvertedRowSum);
+
+            BigDecimal iRowTaxRate = getNormalizedTaxRate(iRow.getTaxCode());
+            if (!iTaxFree && iRowTaxRate != null) {
+                iTaxSum.merge(iRow.getTaxCode(), iConvertedRowSum.multiply(iRowTaxRate), BigDecimal::add);
+            }
+        }
+
+        BigDecimal iUnroundedTotalSum = iNetSum;
+        if (!iTaxFree) {
+            iUnroundedTotalSum = iUnroundedTotalSum
+                    .add(iTaxSum.get(SSTaxCode.TAXRATE_1))
+                    .add(iTaxSum.get(SSTaxCode.TAXRATE_2))
+                    .add(iTaxSum.get(SSTaxCode.TAXRATE_3));
+        }
+
+        boolean iRoundingEnabled =
+                !se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().isRoundingOff();
+        BigDecimal iTotalSum = iRoundingEnabled
+                ? iUnroundedTotalSum.setScale(0, RoundingMode.HALF_UP)
+                : iUnroundedTotalSum;
+
+        return new VoucherSums(iTaxSum, iTotalSum, iTotalSum.subtract(iUnroundedTotalSum), iRoundingEnabled);
+    }
+
+    private BigDecimal getNormalizedTaxRate(SSTaxCode pTaxCode) {
+        if (pTaxCode == null) {
+            return null;
+        }
+        switch (pTaxCode) {
+            case TAXRATE_1:
+                return getNormalizedTaxRate1();
+            case TAXRATE_2:
+                return getNormalizedTaxRate2();
+            case TAXRATE_3:
+                return getNormalizedTaxRate3();
+            default:
+                return null;
+        }
     }
 
     public boolean equals(Object obj) {

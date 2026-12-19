@@ -118,6 +118,6 @@ class SSOutpaymentTableModelTest {
         model.addColumn(SSOutpaymentTableModel.COLUMN_SUM);
         model.setObjects(List.of(outpayment));
 
-        assertThat((BigDecimal) model.getValueAt(0, 4)).isEqualByComparingTo("100.00");
+        assertThat((BigDecimal) model.getValueAt(0, 4)).isEqualByComparingTo("200.00");
     }
 }

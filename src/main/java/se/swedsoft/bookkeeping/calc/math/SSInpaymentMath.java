@@ -46,6 +46,12 @@ public class SSInpaymentMath {
      * @return the converted value
      */
     public static BigDecimal convertToLocal(SSInpaymentRow iRow, BigDecimal iValue) {
+        BigDecimal iCurrencyRate = iRow.getCurrencyRate();
+
+        if (iCurrencyRate != null && iValue != null) {
+            return iValue.multiply(iCurrencyRate);
+        }
+
         return iValue;
     }
 

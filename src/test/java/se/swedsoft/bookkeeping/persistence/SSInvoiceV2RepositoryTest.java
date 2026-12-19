@@ -10,6 +10,7 @@ import se.swedsoft.bookkeeping.data.SSInvoice;
 import se.swedsoft.bookkeeping.data.SSNewAccountingYear;
 import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.SSAccount;
+import se.swedsoft.bookkeeping.data.SSCreditInvoice;
 import se.swedsoft.bookkeeping.data.SSVoucher;
 import se.swedsoft.bookkeeping.data.SSVoucherRow;
 import se.swedsoft.bookkeeping.data.base.SSSaleRow;
@@ -353,6 +354,114 @@ class SSInvoiceV2RepositoryTest {
 
         assertThat(debitRow.getDebet()).isEqualByComparingTo(SSInvoiceMath.getTotalSum(interestInvoice));
         assertThat(debitRow.getAccountNr()).isEqualTo(customerClaimAccount);
+    }
+
+    @Test
+    void foreignCurrencyVoucherRoundsTotalInCompanyCurrency() {
+        SSInvoice invoice = currencyInvoice(new BigDecimal("10.50"));
+
+        SSVoucher voucher = invoice.generateVoucher();
+
+        // Net 183.12 SEK, tax 27.11625 + 8.9586 SEK -> 219.19485 SEK, rounded to 219 in company currency
+        assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("219");
+        assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void foreignCurrencyVoucherKeepsUnroundedTotalWhenRoundingIsOff() {
+        SSNewCompany company = SSDB.getInstance().getCurrentCompany();
+        boolean previousRoundingOff = company.isRoundingOff();
+        company.setRoundingOff(true);
+        try {
+            SSInvoice invoice = currencyInvoice(new BigDecimal("10.50"));
+
+            SSVoucher voucher = invoice.generateVoucher();
+
+            assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("219.19485");
+            assertVoucherBalances(voucher);
+        } finally {
+            company.setRoundingOff(previousRoundingOff);
+        }
+    }
+
+    @Test
+    void voucherWithoutCurrencyRateMatchesInvoiceTotalSum() {
+        SSInvoice invoice = currencyInvoice(null);
+
+        SSVoucher voucher = invoice.generateVoucher();
+
+        assertThat(customerClaimDebit(voucher)).isEqualByComparingTo(SSInvoiceMath.getTotalSum(invoice));
+        assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void creditInvoiceVoucherConvertsRowsToCompanyCurrency() {
+        SSCreditInvoice credit = new SSCreditInvoice(currencyInvoice(new BigDecimal("10.50")));
+
+        SSVoucher voucher = credit.generateVoucher();
+
+        BigDecimal row3010 = debetFor(voucher, 3010);
+        BigDecimal row3011 = debetFor(voucher, 3011);
+        assertThat(row3010).isEqualByComparingTo("108.465");
+        assertThat(row3011).isEqualByComparingTo("74.655");
+        assertVoucherBalances(voucher);
+    }
+
+    private static BigDecimal debetFor(SSVoucher voucher, int accountNumber) {
+        return voucher.getRows().stream()
+                .filter(voucherRow -> Integer.valueOf(accountNumber).equals(voucherRow.getAccountNr()))
+                .map(SSVoucherRow::getDebet)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing debit row for account " + accountNumber));
+    }
+
+    private static SSInvoice currencyInvoice(BigDecimal currencyRate) {
+        SSInvoice invoice = invoice("INV-REPO-CUST-012", "Currency Voucher Invoice");
+        invoice.setType(SSInvoiceType.NORMAL);
+        invoice.setCurrencyRate(currencyRate);
+
+        SSSaleRow row1 = new SSSaleRow();
+        row1.setDescription("Tax 1 row");
+        row1.setTaxCode(SSTaxCode.TAXRATE_1);
+        row1.setQuantity(10);
+        row1.setUnitprice(new BigDecimal("10.33"));
+        row1.setAccount(new SSAccount(3010));
+
+        SSSaleRow row2 = new SSSaleRow();
+        row2.setDescription("Tax 2 row");
+        row2.setTaxCode(SSTaxCode.TAXRATE_2);
+        row2.setQuantity(10);
+        row2.setUnitprice(new BigDecimal("7.11"));
+        row2.setAccount(new SSAccount(3011));
+
+        invoice.getRows().add(row1);
+        invoice.getRows().add(row2);
+        return invoice;
+    }
+
+    private static BigDecimal customerClaimDebit(SSVoucher voucher) {
+        Integer customerClaimAccount = SSDefaultAccount.CustomerClaim.getDefaultAccountNumber();
+        return voucher.getRows().stream()
+                .filter(voucherRow -> customerClaimAccount.equals(voucherRow.getAccountNr()))
+                .map(SSVoucherRow::getDebet)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing customer-claim debit row"));
+    }
+
+    private static void assertVoucherBalances(SSVoucher voucher) {
+        BigDecimal debet = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (SSVoucherRow voucherRow : voucher.getRows()) {
+            if (voucherRow.getDebet() != null) {
+                debet = debet.add(voucherRow.getDebet());
+            }
+            if (voucherRow.getCredit() != null) {
+                credit = credit.add(voucherRow.getCredit());
+            }
+        }
+        assertThat(debet).isEqualByComparingTo(credit);
     }
 
     private static SSInvoice invoice(String customerNr, String customerName) {
