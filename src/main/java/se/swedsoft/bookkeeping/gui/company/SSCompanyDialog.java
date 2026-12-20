@@ -4,6 +4,7 @@ package se.swedsoft.bookkeeping.gui.company;
 import org.fribok.bookkeeping.app.SSDBUiInitializer;
 import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.system.*;
+import se.swedsoft.bookkeeping.data.util.SSCompanySettings;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.accountingyear.SSAccountingYearFrame;
 import se.swedsoft.bookkeeping.gui.company.panel.SSCompanySettingsDialog;
@@ -129,6 +130,7 @@ public class SSCompanyDialog {
         SSNewCompany iCompany = iDialog.getCompany();
 
         SSCompanyYearContext.addCompany(iCompany);
+        SSCompanySettings.addCompany(iCompany);
         SSCompanyFrame.getInstance().updateFrame();
 
         SSQueryDialog iQDialog = new SSQueryDialog(iMainFrame, SSBundle.getBundle(),

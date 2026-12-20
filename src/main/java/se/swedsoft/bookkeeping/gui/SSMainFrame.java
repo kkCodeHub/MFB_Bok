@@ -5,6 +5,9 @@ package se.swedsoft.bookkeeping.gui;
 
 
 import org.fribok.bookkeeping.app.Version;
+import se.swedsoft.bookkeeping.data.SSNewCompany;
+import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
+import se.swedsoft.bookkeeping.data.util.SSCompanySettings;
 import se.swedsoft.bookkeeping.data.util.SSConfig;
 import se.swedsoft.bookkeeping.gui.company.SSCompanyFrame;
 import se.swedsoft.bookkeeping.gui.status.SSMainStatusBar;
@@ -101,7 +104,7 @@ public class SSMainFrame extends JFrame {    private static final Logger LOG = L
 
         iDesktop = new JDesktopPane(); // new SSDesktopPane( SSImage.getImage("BACKGROUND") );
         iStatusBar = getStatusBar();
-        iDesktop.setBackground(Color.WHITE);
+        iDesktop.setBackground(SSCompanySettings.getBackgroundColor(SSCompanyYearContext.getCurrentCompany()));
         add(iDesktop, BorderLayout.CENTER);
         add(iStatusBar, BorderLayout.SOUTH);
 
@@ -110,6 +113,28 @@ public class SSMainFrame extends JFrame {    private static final Logger LOG = L
         SSDesktopLogoPanel iLogoPanel = new SSDesktopLogoPanel();
         iDesktop.add(iLogoPanel, JLayeredPane.DEFAULT_LAYER - 1);
 
+        // Update the desktop background whenever the open company changes.
+        SSCompanyYearContext.addPropertyChangeListener("COMPANY",
+                evt -> updateDesktopBackground((SSNewCompany) evt.getNewValue()));
+    }
+
+    /**
+     * Sets the desktop background to the color configured in Settings.txt for the
+     * given company, falling back to white.
+     *
+     * @param pCompany The currently open company, may be null.
+     */
+    private void updateDesktopBackground(SSNewCompany pCompany) {
+        Color iColor = SSCompanySettings.getBackgroundColor(pCompany);
+        Runnable iUpdate = () -> {
+            iDesktop.setBackground(iColor);
+            iDesktop.repaint();
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            iUpdate.run();
+        } else {
+            SwingUtilities.invokeLater(iUpdate);
+        }
     }
 
     /**

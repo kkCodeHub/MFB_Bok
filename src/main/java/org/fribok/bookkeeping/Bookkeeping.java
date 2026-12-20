@@ -12,6 +12,7 @@ import org.fribok.bookkeeping.app.SSDBUiInitializer;
 import org.fribok.bookkeeping.app.Version;
 import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
 import se.swedsoft.bookkeeping.data.system.SSSystemConfigContext;
+import se.swedsoft.bookkeeping.data.util.SSCompanySettings;
 import se.swedsoft.bookkeeping.data.util.SSConfig;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.util.frame.SSFrameManager;
@@ -44,7 +45,8 @@ public class Bookkeeping {    private static final Logger LOG = LoggerFactory.ge
     public static boolean iRunning;
     private static final String[] ROOT_DIRS = {"db", "helpjar", "helpweb_cache", "mail", "data"};
     private static final String[] ROOT_FILES = {"bookkeeping.config", "database.config", "backup-history.properties"};
-    private static final String[] DATA_DIRS = {"accountplan", "invoiceText", "swishQR", "logotype"};
+    private static final String[] DATA_DIRS = {"accountplan", "invoiceText", "swishQR", "logotype",
+        SSCompanySettings.SETTINGS_DIR};
 
     private Bookkeeping() {}
 
@@ -246,6 +248,8 @@ public class Bookkeeping {    private static final Logger LOG = LoggerFactory.ge
         for (String rootFileName : ROOT_FILES) {
             ensureFile(new File(userRoot, rootFileName));
         }
+
+        ensureFile(new File(new File(dataRoot, SSCompanySettings.SETTINGS_DIR), SSCompanySettings.SETTINGS_FILE));
     }
 
     private static void copyBundledStartupAssets() {

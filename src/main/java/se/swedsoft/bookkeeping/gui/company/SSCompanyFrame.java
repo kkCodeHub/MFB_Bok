@@ -5,6 +5,7 @@ import org.fribok.bookkeeping.app.SSDBUiInitializer;
 import se.swedsoft.bookkeeping.data.SSNewAccountingYear;
 import se.swedsoft.bookkeeping.data.SSNewCompany;
 import se.swedsoft.bookkeeping.data.system.*;
+import se.swedsoft.bookkeeping.data.util.SSCompanySettings;
 import se.swedsoft.bookkeeping.data.util.SSConfig;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.accountingyear.SSAccountingYearFrame;
@@ -450,6 +451,7 @@ public class SSCompanyFrame extends SSDefaultTableFrame {
             }
             return;
         }
+        SSCompanySettings.removeCompany(pCompany);
 
         if (iCurrentRemoved) {
             SSCompanyYearContext.setCurrentCompany(null);
