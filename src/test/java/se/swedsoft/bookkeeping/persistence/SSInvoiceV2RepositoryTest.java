@@ -362,8 +362,10 @@ class SSInvoiceV2RepositoryTest {
 
         SSVoucher voucher = invoice.generateVoucher();
 
-        // Net 183.12 SEK, tax 27.11625 + 8.9586 SEK -> 219.19485 SEK, rounded to 219 in company currency
+        // Rows 108.47 + 74.66 = 183.13 SEK, tax 27.12 + 8.96 SEK -> 219.21 SEK, rounded to 219 in company currency
         assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("219");
+        // Without default accounts the tax and rounding rows share one row: 27.12 + 8.96 - 0.21
+        assertVoucherRowAmount(voucher, "35.87");
         assertVoucherBalances(voucher);
     }
 
@@ -377,7 +379,7 @@ class SSInvoiceV2RepositoryTest {
 
             SSVoucher voucher = invoice.generateVoucher();
 
-            assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("219.19485");
+            assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("219.21");
             assertVoucherBalances(voucher);
         } finally {
             company.setRoundingOff(previousRoundingOff);
@@ -402,9 +404,100 @@ class SSInvoiceV2RepositoryTest {
 
         BigDecimal row3010 = debetFor(voucher, 3010);
         BigDecimal row3011 = debetFor(voucher, 3011);
-        assertThat(row3010).isEqualByComparingTo("108.465");
-        assertThat(row3011).isEqualByComparingTo("74.655");
+        assertThat(row3010).isEqualByComparingTo("108.47");
+        assertThat(row3011).isEqualByComparingTo("74.66");
         assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void foreignCurrencyVoucherContainsOnlyTwoDecimalAmountsAndBalancesExactly() {
+        SSInvoice invoice = threeRowSameTaxInvoice(new BigDecimal("10.50"));
+
+        SSVoucher voucher = invoice.generateVoucher();
+
+        assertVoucherRowsHaveMaxTwoDecimals(voucher);
+        assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void taxIsRoundedPerTaxCodeOnRoundedRowSums() {
+        SSNewCompany company = SSDB.getInstance().getCurrentCompany();
+        boolean previousRoundingOff = company.isRoundingOff();
+        company.setRoundingOff(true);
+        try {
+            SSVoucher voucher = threeRowSameTaxInvoice(new BigDecimal("10.50")).generateVoucher();
+
+            // Rows 3 x 3.47 = 10.41, tax 25% of 10.41 = 2.6025 -> 2.60 (per row it would be 3 x 0.87 = 2.61)
+            assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("13.01");
+            assertVoucherBalances(voucher);
+        } finally {
+            company.setRoundingOff(previousRoundingOff);
+        }
+    }
+
+    @Test
+    void creditInvoiceVoucherContainsOnlyTwoDecimalAmountsAndBalancesExactly() {
+        SSCreditInvoice credit = new SSCreditInvoice(threeRowSameTaxInvoice(new BigDecimal("10.50")));
+
+        SSVoucher voucher = credit.generateVoucher();
+
+        assertVoucherRowsHaveMaxTwoDecimals(voucher);
+        assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void periodicInvoiceCopyVoucherContainsOnlyTwoDecimalAmountsAndBalancesExactly() {
+        SSInvoice template = threeRowSameTaxInvoice(new BigDecimal("10.50"));
+
+        SSVoucher voucher = new SSInvoice(template).generateVoucher();
+
+        assertVoucherRowsHaveMaxTwoDecimals(voucher);
+        assertVoucherBalances(voucher);
+    }
+
+    @Test
+    void taxFreeForeignCurrencyVoucherBalancesWithoutTaxRows() {
+        SSInvoice invoice = threeRowSameTaxInvoice(new BigDecimal("10.50"));
+        invoice.setTaxFree(true);
+
+        SSVoucher voucher = invoice.generateVoucher();
+
+        assertThat(customerClaimDebit(voucher)).isEqualByComparingTo("10");
+        assertVoucherRowsHaveMaxTwoDecimals(voucher);
+        assertVoucherBalances(voucher);
+    }
+
+    private static void assertVoucherRowAmount(SSVoucher voucher, String amount) {
+        BigDecimal expected = new BigDecimal(amount);
+        assertThat(voucher.getRows()).anySatisfy(voucherRow -> assertThat(
+                voucherRow.getCredit() != null ? voucherRow.getCredit() : voucherRow.getDebet())
+                .isEqualByComparingTo(expected));
+    }
+
+    private static SSInvoice threeRowSameTaxInvoice(BigDecimal currencyRate) {
+        SSInvoice invoice = invoice("INV-REPO-CUST-013", "Rounding Voucher Invoice");
+        invoice.setType(SSInvoiceType.NORMAL);
+        invoice.setCurrencyRate(currencyRate);
+        for (int i = 0; i < 3; i++) {
+            SSSaleRow row = new SSSaleRow();
+            row.setDescription("Row " + i);
+            row.setTaxCode(SSTaxCode.TAXRATE_1);
+            row.setQuantity(10);
+            row.setUnitprice(new BigDecimal("0.33"));
+            row.setAccount(new SSAccount(3010 + i));
+            invoice.getRows().add(row);
+        }
+        return invoice;
+    }
+
+    private static void assertVoucherRowsHaveMaxTwoDecimals(SSVoucher voucher) {
+        for (SSVoucherRow voucherRow : voucher.getRows()) {
+            for (BigDecimal amount : new BigDecimal[] {voucherRow.getDebet(), voucherRow.getCredit()}) {
+                if (amount != null) {
+                    assertThat(amount.stripTrailingZeros().scale()).isLessThanOrEqualTo(2);
+                }
+            }
+        }
     }
 
     private static BigDecimal debetFor(SSVoucher voucher, int accountNumber) {

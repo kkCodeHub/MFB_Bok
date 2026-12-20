@@ -651,7 +651,7 @@ public class SSInvoice extends SSSale {
         for (SSSaleRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setCredit(iRow.getSum().map(iSum -> iSum.multiply(iRate)).orElse(null));
+            iVoucherRow.setCredit(convertRowSum(iRow, iRate));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
@@ -710,8 +710,20 @@ public class SSInvoice extends SSSale {
     }
 
     /**
-     * Converts each row net sum with the given rate and recalculates tax (per row tax code), total and
-     * rounding from the converted row sums.
+     * Converts a row net sum to the company currency and rounds it to two decimals, so that voucher rows
+     * only contain amounts that can be stored without further rounding.
+     *
+     * @param pRow  the sale row
+     * @param pRate the currency rate to apply
+     * @return the converted row sum rounded to two decimals, or null if the row has no sum
+     */
+    protected static BigDecimal convertRowSum(SSSaleRow pRow, BigDecimal pRate) {
+        return pRow.getSum().map(iSum -> iSum.multiply(pRate).setScale(2, RoundingMode.HALF_UP)).orElse(null);
+    }
+
+    /**
+     * Converts each row net sum with the given rate (rounded to two decimals) and recalculates tax
+     * (rounded to two decimals per tax code), total and rounding from the rounded amounts.
      *
      * @param pRate the currency rate to apply to each row net sum
      * @return the calculated sums in the company currency
@@ -724,11 +736,10 @@ public class SSInvoice extends SSSale {
         BigDecimal iNetSum = BigDecimal.ZERO;
 
         for (SSSaleRow iRow : iRows) {
-            BigDecimal iRowSum = iRow.getSum().orElse(null);
-            if (iRowSum == null) {
+            BigDecimal iConvertedRowSum = convertRowSum(iRow, pRate);
+            if (iConvertedRowSum == null) {
                 continue;
             }
-            BigDecimal iConvertedRowSum = iRowSum.multiply(pRate);
             iNetSum = iNetSum.add(iConvertedRowSum);
 
             BigDecimal iRowTaxRate = getNormalizedTaxRate(iRow.getTaxCode());
@@ -736,6 +747,8 @@ public class SSInvoice extends SSSale {
                 iTaxSum.merge(iRow.getTaxCode(), iConvertedRowSum.multiply(iRowTaxRate), BigDecimal::add);
             }
         }
+
+        iTaxSum.replaceAll((iTaxCode, iTax) -> iTax.setScale(2, RoundingMode.HALF_UP));
 
         BigDecimal iUnroundedTotalSum = iNetSum;
         if (!iTaxFree) {

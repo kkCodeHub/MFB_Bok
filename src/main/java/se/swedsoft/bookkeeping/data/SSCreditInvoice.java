@@ -303,7 +303,7 @@ public class SSCreditInvoice extends SSInvoice {
         for (SSSaleRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setDebet(iRow.getSum().map(iSum -> iSum.multiply(iRate)).orElse(null));
+            iVoucherRow.setDebet(convertRowSum(iRow, iRate));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
