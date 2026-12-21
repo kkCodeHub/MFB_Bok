@@ -7,6 +7,7 @@ import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.Optional;
@@ -140,6 +141,30 @@ public class SSVoucherMath {
      */
     public static BigDecimal getDebetMinusCreditSum(SSVoucher pVoucher) {
         return getDebetSum(pVoucher).subtract(getCreditSum(pVoucher));
+    }
+
+    /**
+     * Returns debet minus credit where each row amount is first rounded to two decimals, i.e. the
+     * difference as it is displayed and stored.
+     *
+     * @param pVoucher the voucher
+     * @return the sum of the rounded debet amounts minus the sum of the rounded credit amounts
+     */
+    public static BigDecimal getRoundedDebetMinusCreditSum(SSVoucher pVoucher) {
+        BigDecimal iSum = BigDecimal.ZERO.setScale(2);
+
+        for (SSVoucherRow iVoucherRow : pVoucher.getRows()) {
+            if (!iVoucherRow.isValid() || iVoucherRow.isCrossed()) {
+                continue;
+            }
+            if (iVoucherRow.getDebet() != null) {
+                iSum = iSum.add(iVoucherRow.getDebet().setScale(2, RoundingMode.HALF_UP));
+            }
+            if (iVoucherRow.getCredit() != null) {
+                iSum = iSum.subtract(iVoucherRow.getCredit().setScale(2, RoundingMode.HALF_UP));
+            }
+        }
+        return iSum;
     }
 
     /**

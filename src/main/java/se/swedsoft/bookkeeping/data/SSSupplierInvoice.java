@@ -15,6 +15,7 @@ import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.Optional;
@@ -802,27 +803,24 @@ public class SSSupplierInvoice implements SSTableSearchable {
         // Add the total sum to the voucher
         iVoucher.addVoucherRow(
                 getDefaultAccount(iAccountPlan, SSDefaultAccount.SupplierDebt).orElse(null), null,
-                iTotalSum);
+                convertToLocalRounded(iTotalSum));
 
         // Add roundingsum
         iVoucher.addVoucherRow(getDefaultAccount(iAccountPlan, SSDefaultAccount.Rounding).orElse(null),
-                iRoundingSum);
+                convertToLocalRounded(iRoundingSum));
 
         // Add the tax 1
         iVoucher.addVoucherRow(
-                getDefaultAccount(iAccountPlan, SSDefaultAccount.IncommingTax).orElse(null), iTaxSum,
-                null);
+                getDefaultAccount(iAccountPlan, SSDefaultAccount.IncommingTax).orElse(null),
+                convertToLocalRounded(iTaxSum), null);
 
-        // Add all rows from the correction voucher
-        for (SSVoucherRow iVoucherRow : iCorrection.getRows()) {
-            iVoucher.addVoucherRow(new SSVoucherRow(iVoucherRow));
-        }
+        addConvertedCorrectionRows(iVoucher);
 
         // Add all products
         for (SSSupplierInvoiceRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setDebet(iRow.getSum().orElse(null));
+            iVoucherRow.setDebet(convertToLocalRounded(iRow.getSum().orElse(null)));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
@@ -832,27 +830,88 @@ public class SSSupplierInvoice implements SSTableSearchable {
                 iVoucher.addVoucherRow(iVoucherRow);
             }
         }
-        for (SSVoucherRow iRow : iVoucher.getRows()) {
-            if (iRow.isDebet()) {
-                if (iRow.getDebet().compareTo(new BigDecimal(0)) == -1) {
-                    iRow.setCredit(iRow.getDebet().negate());
-                    iRow.setDebet(null);
-                }
-            } else {
-                if (iRow.getCredit().compareTo(new BigDecimal(0)) == -1) {
-                    iRow.setDebet(iRow.getCredit().negate());
-                    iRow.setCredit(null);
-                }
-            }
-        }
-        // Convert all rows to the local currency
-        if (iCurrencyRate != null) {
-            SSVoucherMath.multiplyRowsBy(iVoucher, iCurrencyRate);
-        }
 
-        iVoucher = SSVoucherMath.compress(iVoucher);
+        iVoucher = finishLocalVoucher(iVoucher, iAccountPlan);
 
         return iVoucher;
+    }
+
+    /**
+     * Returns the rate used to convert amounts to the company currency.
+     *
+     * @return the currency rate, or 1 when no rate is set
+     */
+    protected BigDecimal getVoucherCurrencyRate() {
+        return iCurrencyRate != null ? iCurrencyRate : BigDecimal.ONE;
+    }
+
+    /**
+     * Converts an amount in the invoice currency to the company currency and rounds it to two decimals,
+     * so that voucher rows only contain amounts that can be stored without further rounding.
+     *
+     * @param pValue the amount in the invoice currency, may be null
+     * @return the converted amount rounded to two decimals, or null if the amount is null
+     */
+    protected BigDecimal convertToLocalRounded(BigDecimal pValue) {
+        if (pValue == null) {
+            return null;
+        }
+        return pValue.multiply(getVoucherCurrencyRate()).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Adds copies of the manual correction rows to the voucher, converted to the company currency
+     * and rounded to two decimals per row.
+     *
+     * @param pVoucher the voucher to add the rows to
+     */
+    protected void addConvertedCorrectionRows(SSVoucher pVoucher) {
+        for (SSVoucherRow iCorrectionRow : iCorrection.getRows()) {
+            SSVoucherRow iVoucherRow = new SSVoucherRow(iCorrectionRow);
+
+            iVoucherRow.setDebet(convertToLocalRounded(iCorrectionRow.getDebet()));
+            iVoucherRow.setCredit(convertToLocalRounded(iCorrectionRow.getCredit()));
+            pVoucher.addVoucherRow(iVoucherRow);
+        }
+    }
+
+    /**
+     * Moves negative amounts to the opposite side, books any remaining currency rounding difference
+     * on the rounding account, compresses the voucher and removes rows with zero amounts.
+     *
+     * @param pVoucher     the voucher with all rows in the company currency
+     * @param pAccountPlan the account plan used to resolve the rounding account
+     * @return the finished voucher
+     */
+    protected SSVoucher finishLocalVoucher(SSVoucher pVoucher, SSAccountPlan pAccountPlan) {
+        BigDecimal iDebetMinusCredit = BigDecimal.ZERO;
+
+        for (SSVoucherRow iRow : pVoucher.getRows()) {
+            if (iRow.getDebet() != null && iRow.getDebet().signum() < 0) {
+                iRow.setCredit(iRow.getDebet().negate());
+                iRow.setDebet(null);
+            } else if (iRow.getDebet() == null && iRow.getCredit() != null && iRow.getCredit().signum() < 0) {
+                iRow.setDebet(iRow.getCredit().negate());
+                iRow.setCredit(null);
+            }
+            if (iRow.getDebet() != null) {
+                iDebetMinusCredit = iDebetMinusCredit.add(iRow.getDebet());
+            }
+            if (iRow.getCredit() != null) {
+                iDebetMinusCredit = iDebetMinusCredit.subtract(iRow.getCredit());
+            }
+        }
+
+        // Book the difference caused by converting each row separately on the rounding account
+        pVoucher.addVoucherRow(getDefaultAccount(pAccountPlan, SSDefaultAccount.Rounding).orElse(null),
+                iDebetMinusCredit.negate());
+
+        SSVoucher iCompressed = SSVoucherMath.compress(pVoucher);
+
+        iCompressed.getRows().removeIf(iRow -> (iRow.getDebet() == null || iRow.getDebet().signum() == 0)
+                && (iRow.getCredit() == null || iRow.getCredit().signum() == 0));
+
+        return iCompressed;
     }
 
 }

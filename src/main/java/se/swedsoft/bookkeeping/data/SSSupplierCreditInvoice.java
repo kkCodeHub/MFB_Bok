@@ -262,28 +262,25 @@ public class SSSupplierCreditInvoice extends SSSupplierInvoice {
 
         // Add the total sum to the voucher
         iVoucher.addVoucherRow(
-                getDefaultAccount(iAccountPlan, SSDefaultAccount.SupplierDebt).orElse(null), iTotalSum,
-                null);
+                getDefaultAccount(iAccountPlan, SSDefaultAccount.SupplierDebt).orElse(null),
+                convertToLocalRounded(iTotalSum), null);
 
         // Add roundingsum
         iVoucher.addVoucherRow(getDefaultAccount(iAccountPlan, SSDefaultAccount.Rounding).orElse(null),
-                iRoundingSum.negate());
+                convertToLocalRounded(iRoundingSum.negate()));
 
         // Add the tax 1
         iVoucher.addVoucherRow(
                 getDefaultAccount(iAccountPlan, SSDefaultAccount.IncommingTax).orElse(null), null,
-                iTaxSum);
+                convertToLocalRounded(iTaxSum));
 
-        // Add all rows from the correction voucher
-        for (SSVoucherRow iVoucherRow : iCorrection.getRows()) {
-            iVoucher.addVoucherRow(new SSVoucherRow(iVoucherRow));
-        }
+        addConvertedCorrectionRows(iVoucher);
 
         // Add all products
         for (SSSupplierInvoiceRow iRow : iRows) {
             SSVoucherRow iVoucherRow = new SSVoucherRow();
 
-            iVoucherRow.setCredit(iRow.getSum().orElse(null));
+            iVoucherRow.setCredit(convertToLocalRounded(iRow.getSum().orElse(null)));
             iVoucherRow.setAccount(iRow.getAccount(iAccountPlan.getAccounts()));
             iVoucherRow.setProject(iRow.getProject(se.swedsoft.bookkeeping.data.system.SSProjectContext.getProjects()));
             iVoucherRow.setResultUnit(
@@ -293,25 +290,8 @@ public class SSSupplierCreditInvoice extends SSSupplierInvoice {
                 iVoucher.addVoucherRow(iVoucherRow);
             }
         }
-        for (SSVoucherRow iRow : iVoucher.getRows()) {
-            if (iRow.isDebet()) {
-                if (iRow.getDebet().compareTo(new BigDecimal(0)) == -1) {
-                    iRow.setCredit(iRow.getDebet().negate());
-                    iRow.setDebet(null);
-                }
-            } else {
-                if (iRow.getCredit().compareTo(new BigDecimal(0)) == -1) {
-                    iRow.setDebet(iRow.getCredit().negate());
-                    iRow.setCredit(null);
-                }
-            }
-        }
-        // Convert all rows to the local currency
-        if (iCurrencyRate != null) {
-            SSVoucherMath.multiplyRowsBy(iVoucher, iCurrencyRate);
-        }
 
-        iVoucher = SSVoucherMath.compress(iVoucher);
+        iVoucher = finishLocalVoucher(iVoucher, iAccountPlan);
 
         return iVoucher;
     }

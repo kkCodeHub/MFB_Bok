@@ -26,8 +26,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -477,8 +475,7 @@ public class SSSupplierInvoiceDialog {
         if (pVoucher == null) {
             return false;
         }
-        BigDecimal iDebetMinusCredit = SSVoucherMath.getDebetMinusCreditSum(pVoucher);
-        return iDebetMinusCredit.setScale(2, RoundingMode.HALF_UP).signum() == 0;
+        return SSVoucherMath.getRoundedDebetMinusCreditSum(pVoucher).signum() == 0;
     }
 
     private static boolean hasOpenAccountingYearForVoucherDate(SSVoucher pVoucher) {
