@@ -22,28 +22,28 @@
 				<textElement textAlignment="Right">
 					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$R{vatcontrolreport.column.1}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$R{vatcontrol2015.column.1}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="290" y="0" width="80" height="12" uuid="b108deef-3b37-4f43-802f-fd6928c05444"/>
 				<textElement textAlignment="Right">
 					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$R{vatcontrolreport.column.2}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$R{vatcontrol2015.column.2}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="370" y="0" width="80" height="12" uuid="345e4358-ae07-46e0-afb7-d8a5f8ff4172"/>
 				<textElement textAlignment="Right">
 					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$R{vatcontrolreport.column.3}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$R{vatcontrol2015.column.3}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="450" y="0" width="80" height="12" uuid="dc57b7b1-7978-4df9-b1f4-8450e4636020"/>
 				<textElement textAlignment="Right">
 					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$R{vatcontrolreport.column.4}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$R{vatcontrol2015.column.4}]]></textFieldExpression>
 			</textField>
 		</band>
 	</columnHeader>
@@ -100,7 +100,7 @@
 					<textElement>
 						<font size="10" isBold="false"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$R{vatcontrolreport.sum}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[$R{vatcontrol2015.sum}]]></textFieldExpression>
 				</textField>
 				<textField pattern="#,##0.00" isBlankWhenNull="false">
 					<reportElement x="450" y="3" width="80" height="14" uuid="113e8ff4-1588-4868-abac-61080425b44c"/>
