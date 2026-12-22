@@ -69,6 +69,12 @@ class SSAccountingContextVoucherSeriesResolverTest {
     }
 
     @Test
+    void shouldResolveSeriesFromCurrentYearMappingForVatReportEvent() {
+        assertThat(SSAccountingContext.resolveVoucherSeriesForEventCode(
+                SSAccountingContext.VOUCHER_EVENT_CODE_VAT_REPORT)).isEqualTo("M");
+    }
+
+    @Test
     void shouldFallbackToSeriesAWhenEventCodeIsUnknown() {
         assertThat(SSAccountingContext.resolveVoucherSeriesForEventCode("UNKNOWN")).isEqualTo("A");
     }

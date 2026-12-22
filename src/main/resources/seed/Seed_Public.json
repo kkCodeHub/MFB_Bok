@@ -258,11 +258,11 @@
      "Aktiv": "false"
    },
    {
-     "Händelsekod": "",
+     "Händelsekod": "MR",
      "Händelsenamn": "Momsredovisning",
      "Verifikatkod": "M",
-     "System": "false",
-     "Aktiv": "false"
+     "System": "true",
+     "Aktiv": "true"
    }
  ]
 }

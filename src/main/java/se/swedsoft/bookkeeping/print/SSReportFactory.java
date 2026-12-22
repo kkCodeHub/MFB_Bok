@@ -393,6 +393,13 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         final LocalDate iFrom = iDialog.getLocalFrom();
         final LocalDate iTo = iDialog.getLocalTo();
 
+        // The voucher is dated on the last day of the period, which must be in the open accounting year
+        if (iTo.isBefore(iAccountingYear.getLocalFrom()) || iTo.isAfter(iAccountingYear.getLocalTo())) {
+            SSInformationDialog.showDialog(iMainFrame, "invoiceframe.voucher.badyear",
+                    Integer.toString(iTo.getYear()));
+            return;
+        }
+
 	final int iStartVoucher = iDialog.getStartVoucher();
 
         // Get the R1, R2 and A accounts
@@ -414,6 +421,10 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                         final SSVoucher iVoucher = iPrinter2.getVoucher(iAccountR1, iAccountR2,
                                 iAccountA);
+                        iVoucher.setSeries(
+                                SSAccountingContext.resolveVoucherSeriesForEventCode(
+                                        SSAccountingContext.VOUCHER_EVENT_CODE_VAT_REPORT));
+                        assignNextVoucherNumberForSeries(iVoucher);
 
                         SSVoucherPrinter  iPrinter3 = new SSVoucherPrinter(iVoucher,
                                 bundle.getString("vatbasisreport.title"), iAccountR1, iAccountR2,
@@ -425,20 +436,29 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                         iPrinter.preview(iMainFrame,
                                 e -> {
+                                        Optional<String> iVoucherError = findVatVoucherError(iVoucher);
+                                        if (iVoucherError.isPresent()) {
+                                            BigDecimal iDebetSum = SSVoucherMath.getDebetSum(iVoucher);
+                                            BigDecimal iCreditSum = SSVoucherMath.getCreditSum(iVoucher);
+                                            SSInformationDialog.showDialog(iMainFrame, iVoucherError.get(),
+                                                    iDebetSum.setScale(2, RoundingMode.HALF_UP),
+                                                    iCreditSum.setScale(2, RoundingMode.HALF_UP));
+                                            return;
+                                        }
 
                                         DateFormat iFormat = DateFormat.getDateInstance(DateFormat.SHORT);
                                         SSQueryDialog iDialog1 = new SSQueryDialog(iMainFrame,
                                                 SSBundle.getBundle(), "vatcontrol2015.voucherdialog",
                                                 iFormat.format(SSDateUtil.toDate(iFrom)),
                                                 iFormat.format(SSDateUtil.toDate(iTo)),
-                                                iVoucher.getNumber());
+                                                SSVoucherPrintReference.toDisplayString(iVoucher));
 
                                         int iResponce1 = iDialog1.getResponce();
 
                                         if (iResponce1 != JOptionPane.OK_OPTION) {
                                             return;
                                         }
-                                        se.swedsoft.bookkeeping.data.system.SSAccountingContext.addVoucher(iVoucher, false);
+                                        SSAccountingContext.addVoucher(iVoucher, true);
 
                                         if (SSVoucherFrame.getInstance() != null) {
                                             SSVoucherFrame.getInstance().getModel().fireTableDataChanged();
@@ -447,6 +467,23 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                                     });
 
                     });
+    }
+
+    /**
+     * Checks whether a VAT report voucher may be registered: debet and credit must be equal to two
+     * decimals and the turnover must not be zero. Rows without an account are not included in the sums.
+     *
+     * @param pVoucher the VAT report voucher
+     * @return the bundle key prefix of the error dialog, or empty if the voucher may be registered
+     */
+    static Optional<String> findVatVoucherError(SSVoucher pVoucher) {
+        if (SSVoucherMath.getRoundedDebetMinusCreditSum(pVoucher).signum() != 0) {
+            return Optional.of("vatcontrol2015.voucherdialog.notbalanced");
+        }
+        if (SSVoucherMath.getDebetSum(pVoucher).setScale(2, RoundingMode.HALF_UP).signum() == 0) {
+            return Optional.of("vatcontrol2015.voucherdialog.zero");
+        }
+        return Optional.empty();
     }
 
     /**

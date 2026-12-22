@@ -54,7 +54,7 @@ public class SSVATReportDialog extends SSDialog {    private static final Logger
      * @param iMainFrame
      */
     public SSVATReportDialog(SSMainFrame iMainFrame) {
-        super(iMainFrame, SSBundle.getBundle().getString("vatreport2007.dialog.title"));
+        super(iMainFrame, SSBundle.getBundle().getString("vatreport2015.dialog.title"));
 
         setPanel(iPanel);
 
@@ -168,7 +168,6 @@ public class SSVATReportDialog extends SSDialog {    private static final Logger
 
     /**
      *
-     * @param from
      */
     public void setStartVoucher(final int startVoucher) {
         txtStartVoucher.setText(Integer.toString(startVoucher));

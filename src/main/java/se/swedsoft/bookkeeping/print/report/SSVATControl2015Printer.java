@@ -155,17 +155,20 @@ public class SSVATControl2015Printer extends SSPrinter {    private static final
             iRoundedSum = iRoundedSum.add(iValue.setScale(0, RoundingMode.DOWN));
         }
 
-        iRow = new SSVoucherRow();
+        // No settlement row when there is nothing to pay or to get back
+        if (iRoundedSum.signum() != 0) {
+            iRow = new SSVoucherRow();
 
-        if (iRoundedSum.signum() > 0) {
-            iRow.setAccount(iAccountR2);
-            iRow.setCredit(iRoundedSum);
-        } else {
-            iRow.setAccount(iAccountR1);
-            iRow.setDebet(iRoundedSum.abs());
+            if (iRoundedSum.signum() > 0) {
+                iRow.setAccount(iAccountR2);
+                iRow.setCredit(iRoundedSum);
+            } else {
+                iRow.setAccount(iAccountR1);
+                iRow.setDebet(iRoundedSum.abs());
+            }
+
+            iVoucher.addVoucherRow(iRow);
         }
-
-        iVoucher.addVoucherRow(iRow);
 
         if (iRoundedSum.subtract(iSum).signum() != 0) {
             iRow = new SSVoucherRow();

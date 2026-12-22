@@ -110,6 +110,20 @@ class SSVoucherSeriesV2ServiceTest {
     }
 
     @Test
+    void newYearMapsVatReportEventToActiveSystemSeriesM() throws Exception {
+        SSNewAccountingYear year = createEmptyYear(LocalDate.of(2036, 1, 1), LocalDate.of(2036, 12, 31));
+
+        assertThat(service.getMappingsForYear(year.getId()))
+                .filteredOn(mapping -> "M".equals(mapping.get("series_code")))
+                .singleElement()
+                .satisfies(mapping -> assertThat(mapping)
+                        .containsEntry("event_code", "MR")
+                        .containsEntry("display_event_name", "Momsredovisning")
+                        .containsEntry("system", true)
+                        .containsEntry("active", true));
+    }
+
+    @Test
     void customSeriesDeleteIsBlockedWhenVouchersExistForThatSeries() throws Exception {
         SSNewAccountingYear year = createEmptyYear(LocalDate.of(2039, 1, 1), LocalDate.of(2039, 12, 31));
         service.addCustomMapping(year.getId(), "Test egen serie", "Q");

@@ -36,6 +36,7 @@ public final class SSAccountingContext {
     public static final String VOUCHER_EVENT_CODE_INPAYMENT = "IB";
     public static final String VOUCHER_EVENT_CODE_OUTPAYMENT = "UB";
     public static final String VOUCHER_EVENT_CODE_SUPPLIER_INVOICE = "LF";
+    public static final String VOUCHER_EVENT_CODE_VAT_REPORT = "MR";
 
     private SSAccountingContext() {
     }
