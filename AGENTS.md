@@ -136,4 +136,7 @@ Launch main application via Maven
 - Use `apply_patch` for file edits; prefer Read/Glob/Grep for file operations
 - Use the project's standard shell for git and build commands (PowerShell on Windows, Bash on Linux/macOS), and avoid destructive or irreversible operations
 - Parallelize independent tool calls; chain dependent commands sequentially
+- After each task, list all changed and new files with paths, including files ignored by Git (for example `CHANGELOG.md`)
+- After each task, close only the editor tabs the agent opened itself; never close the user's own tabs
+- Leave a file open if the user needs to decide on something in it, and say why
 - Default to ASCII and follow existing conventions; ask questions only when blocked
