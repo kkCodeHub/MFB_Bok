@@ -14,6 +14,9 @@ import se.swedsoft.bookkeeping.data.system.SSInvoiceActionPolicy;
 import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.data.system.SSMail;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
+import se.swedsoft.bookkeeping.gui.order.SSOrderFrame;
+import se.swedsoft.bookkeeping.gui.purchaseorder.SSPurchaseOrderFrame;
+import se.swedsoft.bookkeeping.gui.tender.SSTenderFrame;
 import se.swedsoft.bookkeeping.gui.util.SSBundle;
 import se.swedsoft.bookkeeping.gui.util.dialogs.*;
 import se.swedsoft.bookkeeping.gui.voucher.SSVoucherFrame;
@@ -1560,11 +1563,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
         final Locale iLanguage = iDialog.getLanguage();
 
-        for (SSOrder iOrder : iOrders) {
-            iOrder.setPrinted();
-            se.swedsoft.bookkeeping.data.system.SSSalesContext.updateOrder(iOrder);
-        }
-
         SSProgressDialog.runProgress(iMainFrame, () -> {
 
                 SSMultiPrinter iPrinter = new SSMultiPrinter();
@@ -1574,9 +1572,27 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                     iPrinter.addReport(iOrderPrinter);
                 }
-                iPrinter.preview(iMainFrame);
+                iPrinter.preview(iMainFrame, () -> markOrdersAsPrinted(iOrders));
 
             });
+    }
+
+    /**
+     * Marks the orders as printed and refreshes the order frame. Each order is read again before it is
+     * saved, so that changes made while the preview was open are not overwritten.
+     *
+     * @param iOrders the orders that were printed, saved from the preview or sent by e-mail
+     */
+    private static void markOrdersAsPrinted(List<SSOrder> iOrders) {
+        for (SSOrder iOrder : iOrders) {
+            se.swedsoft.bookkeeping.data.system.SSSalesContext.getOrder(iOrder)
+                    .filter(iCurrent -> !iCurrent.isPrinted())
+                    .ifPresent(iCurrent -> {
+                        iCurrent.setPrinted();
+                        se.swedsoft.bookkeeping.data.system.SSSalesContext.updateOrder(iCurrent);
+                    });
+        }
+        SSOrderFrame.fireTableDataChanged();
     }
 
     /**
@@ -1596,8 +1612,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
         final Locale iLanguage = iDialog.getLanguage();
 
-        iOrder.setPrinted();
-        se.swedsoft.bookkeeping.data.system.SSSalesContext.updateOrder(iOrder);
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
@@ -1628,6 +1642,8 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                                                       iFileName)) {
                                                   return;
                                               }
+                                              SwingUtilities.invokeLater(
+                                                      () -> markOrdersAsPrinted(Collections.singletonList(iOrder)));
                                           }
                                       } catch (MessagingException e) {
                                           LOG.error("Unexpected error", e);
@@ -1656,10 +1672,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
         final Locale iLanguage = iDialog.getLanguage();
 
-        for (SSTender iTender : iTenders) {
-            iTender.setPrinted();
-            Repositories.tenders().update(iTender);
-        }
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
@@ -1671,9 +1683,27 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iTenderPrinter);
                         }
-                        iPrinter.preview(iMainFrame);
+                        iPrinter.preview(iMainFrame, () -> markTendersAsPrinted(iTenders));
 
                     });
+    }
+
+    /**
+     * Marks the tenders as printed and refreshes the tender frame. Each tender is read again before it is
+     * saved, so that changes made while the preview was open are not overwritten.
+     *
+     * @param iTenders the tenders that were printed, saved from the preview or sent by e-mail
+     */
+    private static void markTendersAsPrinted(List<SSTender> iTenders) {
+        for (SSTender iTender : iTenders) {
+            Repositories.tenders().findByTender(iTender)
+                    .filter(iCurrent -> !iCurrent.isPrinted())
+                    .ifPresent(iCurrent -> {
+                        iCurrent.setPrinted();
+                        Repositories.tenders().update(iCurrent);
+                    });
+        }
+        SSTenderFrame.fireTableDataChanged();
     }
 
     /**
@@ -1692,9 +1722,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         }
 
         final Locale iLanguage = iDialog.getLanguage();
-
-        iTender.setPrinted();
-        Repositories.tenders().update(iTender);
 
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
@@ -1726,6 +1753,8 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                                                       iFileName)) {
                                                   return;
                                               }
+                                              SwingUtilities.invokeLater(
+                                                      () -> markTendersAsPrinted(Collections.singletonList(iTender)));
                                           }
                                       } catch (MessagingException e) {
                                           LOG.error("Unexpected error", e);
@@ -1820,10 +1849,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
             return;
         }
 
-        for (SSPurchaseOrder iPurchaseOrder : iPurchaseOrders) {
-            iPurchaseOrder.setPrinted();
-            Repositories.purchaseOrders().update(iPurchaseOrder);
-        }
         final Locale iLanguage = iDialog.getLanguage();
 
         SSProgressDialog.runProgress(iMainFrame,
@@ -1837,10 +1862,28 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iPurchaseOrderPrinter);
                         }
-                        iPrinter.preview(iMainFrame);
+                        iPrinter.preview(iMainFrame, () -> markPurchaseOrdersAsPrinted(iPurchaseOrders));
 
 
                     });
+    }
+
+    /**
+     * Marks the purchase orders as printed and refreshes the purchase order frame. Each purchase order is read
+     * again before it is saved, so that changes made while the preview was open are not overwritten.
+     *
+     * @param iPurchaseOrders the purchase orders that were printed, saved from the preview or sent by e-mail
+     */
+    private static void markPurchaseOrdersAsPrinted(List<SSPurchaseOrder> iPurchaseOrders) {
+        for (SSPurchaseOrder iPurchaseOrder : iPurchaseOrders) {
+            Repositories.purchaseOrders().findByPurchaseOrder(iPurchaseOrder)
+                    .filter(iCurrent -> !iCurrent.isPrinted())
+                    .ifPresent(iCurrent -> {
+                        iCurrent.setPrinted();
+                        Repositories.purchaseOrders().update(iCurrent);
+                    });
+        }
+        SSPurchaseOrderFrame.fireTableDataChanged();
     }
 
     public static void EmailPurchaseOrderReport(final SSMainFrame iMainFrame, final SSPurchaseOrder iPurchaseOrder) {
@@ -1854,9 +1897,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         }
 
         final Locale iLanguage = iDialog.getLanguage();
-
-        iPurchaseOrder.setPrinted();
-        Repositories.purchaseOrders().update(iPurchaseOrder);
 
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
@@ -1888,6 +1928,8 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                                                   iFileName)) {
                                               return;
                                           }
+                                          SwingUtilities.invokeLater(() -> markPurchaseOrdersAsPrinted(
+                                                  Collections.singletonList(iPurchaseOrder)));
                                       } catch (MessagingException e) {
                                           LOG.error("Unexpected error", e);
                                           new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");

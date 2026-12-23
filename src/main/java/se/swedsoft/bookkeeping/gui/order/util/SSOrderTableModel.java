@@ -57,7 +57,7 @@ public class SSOrderTableModel extends SSTableModel<SSOrder> {
         @Override
         public Object getValue(SSOrder iOrder) {
             return iOrder.isPrinted()
-                    ? SSIcon.getIcon("ICON_PROPERTIES16", SSIcon.IconState.NORMAL)
+                    ? SSIcon.getIcon("ICON_PRINTED16", SSIcon.IconState.NORMAL)
                     : null;
         }
 

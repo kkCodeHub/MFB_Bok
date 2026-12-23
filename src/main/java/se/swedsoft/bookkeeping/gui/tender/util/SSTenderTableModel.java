@@ -56,7 +56,7 @@ public class SSTenderTableModel extends SSTableModel<SSTender> {
         @Override
         public Object getValue(SSTender iTender) {
             return iTender.isPrinted()
-                    ? SSIcon.getIcon("ICON_PROPERTIES16", SSIcon.IconState.NORMAL)
+                    ? SSIcon.getIcon("ICON_PRINTED16", SSIcon.IconState.NORMAL)
                     : null;
         }
 

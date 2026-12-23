@@ -57,7 +57,7 @@ public class SSPurchaseOrderTableModel extends SSTableModel<SSPurchaseOrder> {
         @Override
         public Object getValue(SSPurchaseOrder iPurchaseOrder) {
             return iPurchaseOrder.isPrinted()
-                    ? SSIcon.getIcon("ICON_PROPERTIES16", SSIcon.IconState.NORMAL)
+                    ? SSIcon.getIcon("ICON_PRINTED16", SSIcon.IconState.NORMAL)
                     : null;
         }
 
