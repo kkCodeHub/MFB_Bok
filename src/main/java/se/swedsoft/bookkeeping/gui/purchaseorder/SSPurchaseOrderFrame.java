@@ -4,7 +4,6 @@ package se.swedsoft.bookkeeping.gui.purchaseorder;
 import se.swedsoft.bookkeeping.data.SSOrder;
 import se.swedsoft.bookkeeping.data.SSPurchaseOrder;
 import se.swedsoft.bookkeeping.data.SSSupplierInvoice;
-import se.swedsoft.bookkeeping.data.system.SSMail;
 import se.swedsoft.bookkeeping.data.system.SSPurchaseContext;
 import se.swedsoft.bookkeeping.data.system.SSSalesContext;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
@@ -202,22 +201,6 @@ public class SSPurchaseOrderFrame extends SSDefaultTableFrame {
                     });
 
         iTable.addSelectionDependentComponent(iMenuItem);
-        iMenuItem = iMenuButton.add("purchaseorderframe.print.emailpurchaseorderreport",
-                e -> {
-
-                        SSPurchaseOrder iSelected = iModel.getSelectedRow(iTable);
-
-                        iSelected = getPurchaseOrder(iSelected);
-                        if (iSelected == null) {
-                            return;
-                        }
-                        if (!SSMail.isOk(iSelected.getSupplier())) {
-                            return;
-                        }
-                        SSReportFactory.EmailPurchaseOrderReport(getMainFrame(), iSelected);
-
-                    });
-        iTable.addSelectionDependentComponent(iMenuItem);
         iMenuItem = iMenuButton.add("purchaseorderframe.print.inquiry",
                 e -> {
 
@@ -231,22 +214,6 @@ public class SSPurchaseOrderFrame extends SSDefaultTableFrame {
                     });
 
         Double.parseDouble("12.20");
-        iTable.addSelectionDependentComponent(iMenuItem);
-        iMenuItem = iMenuButton.add("purchaseorderframe.print.emailinquiry",
-                e -> {
-
-                        SSPurchaseOrder iSelected = iModel.getSelectedRow(iTable);
-
-                        iSelected = getPurchaseOrder(iSelected);
-                        if (iSelected == null) {
-                            return;
-                        }
-                        if (!SSMail.isOk(iSelected.getSupplier())) {
-                            return;
-                        }
-                        SSReportFactory.EmailInquiryReport(getMainFrame(), iSelected);
-
-                    });
         iTable.addSelectionDependentComponent(iMenuItem);
         iMenuButton.addSeparator();
         iMenuButton.add("purchaseorderframe.print.purchaseorderlist",

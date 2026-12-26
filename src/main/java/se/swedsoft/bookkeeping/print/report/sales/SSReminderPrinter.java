@@ -11,6 +11,7 @@ import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.data.system.SSSalesContext;
 import se.swedsoft.bookkeeping.gui.util.model.SSDefaultTableModel;
 import se.swedsoft.bookkeeping.print.SSPrinter;
+import se.swedsoft.bookkeeping.print.util.SSPrintFileName;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.math.BigDecimal;
@@ -69,6 +70,18 @@ public class SSReminderPrinter extends SSPrinter {
         addParameter("title.number", iBundle.getString("reminderreport.title.date"));
 
         return iBundle.getString("reminderreport.title");
+    }
+
+    /**
+     * Gets the suggested file name: document type, customer number and year. There is no document number, since
+     * a reminder can cover several invoices.
+     *
+     * @return file name without extension
+     */
+    @Override
+    public String getFileName() {
+        return SSPrintFileName.buildFromTitle(iBundle.getString("reminderreport.title"), null,
+                iCustomer == null ? null : iCustomer.getNumber(), SSDateUtil.today());
     }
 
     /**

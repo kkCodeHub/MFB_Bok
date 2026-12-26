@@ -34,6 +34,19 @@ public class SSCustomerDialog {
     private SSCustomerDialog() {}
 
     /**
+     * Creates the customer shown when the new customer dialog opens, with unit prices hidden on delivery notes.
+     *
+     * @return a new customer with the dialog's default values
+     */
+    static SSCustomer createNewCustomer() {
+        SSCustomer iCustomer = new SSCustomer();
+
+        iCustomer.setHideUnitprice(true);
+
+        return iCustomer;
+    }
+
+    /**
      *
      * @param iMainFrame
      * @param pModel
@@ -43,7 +56,7 @@ public class SSCustomerDialog {
                 bundle.getString("customerframe.new.title"));
         final SSCustomerPanel iPanel = new SSCustomerPanel(iDialog, false);
 
-        iPanel.setCustomer(new SSCustomer());
+        iPanel.setCustomer(createNewCustomer());
 
         iDialog.add(iPanel.getPanel(), BorderLayout.CENTER);
 

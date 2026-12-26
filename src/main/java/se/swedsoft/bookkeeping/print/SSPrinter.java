@@ -240,6 +240,15 @@ public abstract class SSPrinter {
     }
 
     /**
+     * Sets whether this report may only be saved as PDF from the preview.
+     *
+     * @param pPdfOnly true to allow PDF only, false to allow all formats
+     */
+    public void setPdfOnly(boolean pPdfOnly) {
+        iReport.setPdfOnly(pPdfOnly);
+    }
+
+    /**
      *  Gets the data model for this report
      *
      * @return  SSDefaultTableModel

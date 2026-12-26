@@ -2,7 +2,7 @@ package se.swedsoft.bookkeeping.print;
 
 
 import net.sf.jasperreports.engine.JRException;
-import net.sf.jasperreports.engine.JasperExportManager;
+import net.sf.jasperreports.engine.JRRuntimeException;
 import org.fribok.bookkeeping.app.Path;
 import se.swedsoft.bookkeeping.calc.SSOCRNumber;
 import se.swedsoft.bookkeeping.calc.math.*;
@@ -25,6 +25,8 @@ import se.swedsoft.bookkeeping.print.dialog.*;
 import se.swedsoft.bookkeeping.print.report.*;
 import se.swedsoft.bookkeeping.print.report.journals.*;
 import se.swedsoft.bookkeeping.print.report.sales.*;
+import se.swedsoft.bookkeeping.print.util.SSPrintFileName;
+import se.swedsoft.bookkeeping.print.util.SSReportExport;
 import se.swedsoft.bookkeeping.print.util.SSVoucherPrintReference;
 
 import javax.mail.MessagingException;
@@ -42,13 +44,16 @@ import java.text.DateFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
+import se.swedsoft.bookkeeping.util.SSException;
 
 
 /**
@@ -1271,7 +1276,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSInvoice iInvoice : iAllowedInvoices) {
                             SSInvoicePrinter iInvoicePrinter = new SSInvoicePrinter(iInvoice,
@@ -1279,47 +1284,15 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iInvoicePrinter);
                         }
-                        Runnable iEmailAction = null;
-                        if (iAllowedInvoices.size() == 1) {
-                            SSInvoice iSingleInvoice = iAllowedInvoices.get(0);
-                            iEmailAction = () -> {
-                                if (!SSMail.isOk(iSingleInvoice.getCustomer())) {
-                                    return;
-                                }
-                                if (sendInvoiceByEmail(iSingleInvoice, iLanguage)) {
-                                    markInvoicesAsPrinted(Collections.singletonList(iSingleInvoice));
-                                }
-                            };
-                        }
+                        Runnable iEmailAction = forSingle(iAllowedInvoices, iInvoice -> createEmailAction(
+                                iMainFrame, () -> getEmailAddress(iInvoice.getCustomer()),
+                                () -> new SSInvoicePrinter(iInvoice, iLanguage), "Faktura " + iInvoice.getNumber(),
+                                () -> markInvoicesAsPrinted(iAllowedInvoices)));
 
                         iPrinter.preview(iMainFrame, () -> markInvoicesAsPrinted(iAllowedInvoices), iEmailAction,
                                 true);
 
 
-                    });
-    }
-
-    public static void EmailInvoiceReport(final SSMainFrame iMainFrame, final SSInvoice iInvoice) {
-        if (!SSInvoiceActionPolicy.canSendByEmail(iInvoice)) {
-            return;
-        }
-
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.invoice"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-                        if (sendInvoiceByEmail(iInvoice, iLanguage)) {
-                            markInvoicesAsPrinted(Collections.singletonList(iInvoice));
-                        }
                     });
     }
 
@@ -1364,7 +1337,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSInvoice iInvoice : iAllowedInvoices) {
                             SSOCRInvoicePrinter iInvoicePrinter = new SSOCRInvoicePrinter(iInvoice,
@@ -1377,49 +1350,131 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                     });
     }
 
-    private static void markInvoicesAsPrinted(List<SSInvoice> iInvoices) {
+    /**
+     * Marks the invoices as printed. Each invoice is read again before it is saved, so that changes made while
+     * the preview was open are not overwritten.
+     *
+     * @param iInvoices the invoices that were printed, saved from the preview or sent by e-mail
+     */
+    static void markInvoicesAsPrinted(List<SSInvoice> iInvoices) {
         for (SSInvoice iInvoice : iInvoices) {
-            if (!iInvoice.isPrinted()) {
-                iInvoice.setPrinted();
-                se.swedsoft.bookkeeping.data.system.SSSalesContext.updateInvoice(iInvoice);
-            }
+            se.swedsoft.bookkeeping.data.system.SSSalesContext.getInvoice(iInvoice)
+                    .filter(iCurrent -> !iCurrent.isPrinted())
+                    .ifPresent(iCurrent -> {
+                        iCurrent.setPrinted();
+                        se.swedsoft.bookkeeping.data.system.SSSalesContext.updateInvoice(iCurrent);
+                    });
         }
     }
 
-    private static boolean sendInvoiceByEmail(SSInvoice iInvoice, Locale iLanguage) {
+    /**
+     * Creates a printer for documents that may only be saved as PDF from the preview.
+     *
+     * @return a new printer without reports
+     */
+    private static SSMultiPrinter createPdfOnlyPrinter() {
         SSMultiPrinter iPrinter = new SSMultiPrinter();
-        SSInvoicePrinter iInvoicePrinter = new SSInvoicePrinter(iInvoice, iLanguage);
 
-        iPrinter.addReport(iInvoicePrinter);
-        iPrinter.generateReport();
-        iPrinter.getPrinter();
+        iPrinter.setPdfOnly(true);
+        return iPrinter;
+    }
 
-        String iFileName = iPrinter.getFileName() + ".pdf";
-        if (!PDF_FILE_DIR.exists()) {
-            PDF_FILE_DIR.mkdirs();
-        }
+    /**
+     * Creates an e-mail action if there is exactly one document, since only one document can be sent at a time.
+     *
+     * @param iDocuments the previewed documents
+     * @param iFactory creates the action for a document
+     * @return the action, or null if the e-mail button should be disabled
+     */
+    static <T> Runnable forSingle(List<T> iDocuments, Function<T, Runnable> iFactory) {
+        return iDocuments.size() == 1 ? iFactory.apply(iDocuments.get(0)) : null;
+    }
+
+    private static Optional<String> getEmailAddress(SSCustomer iCustomer) {
+        return SSMail.isOk(iCustomer) ? Optional.of(iCustomer.getEMail()) : Optional.empty();
+    }
+
+    private static Optional<String> getEmailAddress(SSSupplier iSupplier) {
+        return SSMail.isOk(iSupplier) ? Optional.of(iSupplier.getEMail()) : Optional.empty();
+    }
+
+    /**
+     * Creates the action for the e-mail button in the preview. The document is sent in the background, and a new
+     * click is ignored until the current one is finished.
+     *
+     * @param iMainFrame main frame
+     * @param iRecipient gives the e-mail address, or empty if the user has been told why nothing can be sent
+     * @param iReport creates the report to attach
+     * @param iDocument document type and number, used in the subject
+     * @param iOnSent run on the event dispatch thread when the e-mail has been sent, may be null
+     * @return the action
+     */
+    private static Runnable createEmailAction(SSMainFrame iMainFrame, Supplier<Optional<String>> iRecipient,
+                                              Supplier<SSPrinter> iReport, String iDocument, Runnable iOnSent) {
+        AtomicBoolean iSending = new AtomicBoolean();
+
+        return () -> {
+            if (iSending.get()) {
+                return;
+            }
+            Optional<String> iAddress = iRecipient.get();
+
+            if (iAddress.isEmpty()) {
+                return;
+            }
+            iSending.set(true);
+            SSProgressDialog.runProgress(iMainFrame, () -> {
+                try {
+                    if (sendByEmail(iReport, iAddress.get(), iDocument)) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (iOnSent != null) {
+                                iOnSent.run();
+                            }
+                            SSInformationDialog.showDialog(iMainFrame, "mail.success");
+                        });
+                    }
+                } finally {
+                    iSending.set(false);
+                }
+            });
+        };
+    }
+
+    /**
+     * Creates the PDF and sends it. Nothing is sent if the PDF could not be created.
+     *
+     * @return true if the e-mail was sent, false if it was cancelled or failed
+     */
+    private static boolean sendByEmail(Supplier<SSPrinter> iReport, String iAddress, String iDocument) {
+        String iFileName;
 
         try {
-            JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                    new File(PDF_FILE_DIR, iFileName).getPath());
-        } catch (JRException e) {
-            LOG.error("Unexpected error", e);
+            SSMultiPrinter iPrinter = new SSMultiPrinter();
+
+            iPrinter.addReport(iReport.get());
+            iPrinter.generateReport();
+            iFileName = SSPrintFileName.toAscii(iPrinter.getFileName()) + ".pdf";
+
+            if (!PDF_FILE_DIR.exists()) {
+                PDF_FILE_DIR.mkdirs();
+            }
+            SSReportExport.savePdf(iPrinter.getPrinter(), new File(PDF_FILE_DIR, iFileName));
+        } catch (JRException | JRRuntimeException | SSException e) {
+            LOG.error("Could not create PDF for e-mail", e);
+            SwingUtilities.invokeLater(() -> new SSErrorDialog(SSMainFrame.getInstance(), "mail.pdffailed"));
+            return false;
         }
 
-        String iSubject = "Faktura " + iInvoice.getNumber() + " från "
+        String iSubject = iDocument + " från "
                 + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
 
         try {
-            if (!SSMail.sendMail(iInvoice.getCustomer().getEMail(), iSubject, iFileName)) {
-                return false;
-            }
+            return SSMail.sendMail(iAddress, iSubject, iFileName);
         } catch (MessagingException e) {
-            LOG.error("Unexpected error", e);
-            new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
+            LOG.error("Could not send e-mail", e);
+            SwingUtilities.invokeLater(() -> new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong"));
             return false;
         }
-        SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-        return true;
     }
 
     /**
@@ -1449,7 +1504,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSCreditInvoice iCreditInvoice : iAllowedCreditInvoices) {
                             SSCreditinvoicePrinter iCreditinvoicePrinter = new SSCreditinvoicePrinter(
@@ -1457,93 +1512,34 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iCreditinvoicePrinter);
                         }
-                        Runnable iEmailAction = null;
-                        if (iAllowedCreditInvoices.size() == 1) {
-                            SSCreditInvoice iSingleCreditInvoice = iAllowedCreditInvoices.get(0);
-                            iEmailAction = () -> {
-                                if (!SSMail.isOk(iSingleCreditInvoice.getCustomer())) {
-                                    return;
-                                }
-                                if (sendCreditInvoiceByEmail(iSingleCreditInvoice, iLanguage)) {
-                                    markCreditInvoicesAsPrinted(Collections.singletonList(iSingleCreditInvoice));
-                                }
-                            };
-                        }
+                        Runnable iEmailAction = forSingle(iAllowedCreditInvoices, iCreditInvoice -> createEmailAction(
+                                iMainFrame, () -> getEmailAddress(iCreditInvoice.getCustomer()),
+                                () -> new SSCreditinvoicePrinter(iCreditInvoice, iLanguage),
+                                "Kreditfaktura " + iCreditInvoice.getNumber(),
+                                () -> markCreditInvoicesAsPrinted(iAllowedCreditInvoices)));
 
-                        iPrinter.preview(iMainFrame, () -> markCreditInvoicesAsPrinted(iAllowedCreditInvoices), iEmailAction,
-                                true);
+                        iPrinter.preview(iMainFrame, () -> markCreditInvoicesAsPrinted(iAllowedCreditInvoices),
+                                iEmailAction, true);
 
 
                     });
     }
 
-    public static void EmailCreditInvoiceReport(final SSMainFrame iMainFrame, final SSCreditInvoice iCreditInvoice) {
-        if (!SSInvoiceActionPolicy.canSendByEmail(iCreditInvoice)) {
-            return;
-        }
-
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.creditinvoice"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-
-                        if (sendCreditInvoiceByEmail(iCreditInvoice, iLanguage)) {
-                            markCreditInvoicesAsPrinted(Collections.singletonList(iCreditInvoice));
-                        }
-
-                    });
-    }
-
-    private static void markCreditInvoicesAsPrinted(List<SSCreditInvoice> iCreditInvoices) {
+    /**
+     * Marks the credit invoices as printed. Each credit invoice is read again before it is saved, so that changes
+     * made while the preview was open are not overwritten.
+     *
+     * @param iCreditInvoices the credit invoices that were printed, saved from the preview or sent by e-mail
+     */
+    static void markCreditInvoicesAsPrinted(List<SSCreditInvoice> iCreditInvoices) {
         for (SSCreditInvoice iCreditInvoice : iCreditInvoices) {
-            if (!iCreditInvoice.isPrinted()) {
-                iCreditInvoice.setPrinted();
-                se.swedsoft.bookkeeping.data.system.SSSalesContext.updateCreditInvoice(iCreditInvoice);
-            }
+            se.swedsoft.bookkeeping.data.system.SSSalesContext.getCreditInvoice(iCreditInvoice)
+                    .filter(iCurrent -> !iCurrent.isPrinted())
+                    .ifPresent(iCurrent -> {
+                        iCurrent.setPrinted();
+                        se.swedsoft.bookkeeping.data.system.SSSalesContext.updateCreditInvoice(iCurrent);
+                    });
         }
-    }
-
-    private static boolean sendCreditInvoiceByEmail(SSCreditInvoice iCreditInvoice, Locale iLanguage) {
-        SSMultiPrinter iPrinter = new SSMultiPrinter();
-        SSCreditinvoicePrinter iCreditInvoicePrinter = new SSCreditinvoicePrinter(iCreditInvoice, iLanguage);
-
-        iPrinter.addReport(iCreditInvoicePrinter);
-
-        iPrinter.generateReport();
-        iPrinter.getPrinter();
-        String iFileName = iPrinter.getFileName() + ".pdf";
-        if (!PDF_FILE_DIR.exists()) {
-            PDF_FILE_DIR.mkdirs();
-        }
-        try {
-            JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                    new File(PDF_FILE_DIR, iFileName).getPath());
-        } catch (JRException e) {
-            LOG.error("Unexpected error", e);
-        }
-        String iSubject = "Kreditfaktura " + iCreditInvoice.getNumber()
-                + " från " + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-        try {
-            if (!SSMail.sendMail(iCreditInvoice.getCustomer().getEMail(), iSubject, iFileName)) {
-                return false;
-            }
-        } catch (MessagingException e) {
-            LOG.error("Unexpected error", e);
-            new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-            return false;
-        }
-        SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-        return true;
     }
 
     /**
@@ -1565,14 +1561,18 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
         SSProgressDialog.runProgress(iMainFrame, () -> {
 
-                SSMultiPrinter iPrinter = new SSMultiPrinter();
+                SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                 for (SSOrder iOrder : iOrders) {
                     SSOrderPrinter iOrderPrinter = new SSOrderPrinter(iOrder, iLanguage);
 
                     iPrinter.addReport(iOrderPrinter);
                 }
-                iPrinter.preview(iMainFrame, () -> markOrdersAsPrinted(iOrders));
+                Runnable iEmailAction = forSingle(iOrders, iOrder -> createEmailAction(iMainFrame,
+                        () -> getEmailAddress(iOrder.getCustomer()), () -> new SSOrderPrinter(iOrder, iLanguage),
+                        "Order " + iOrder.getNumber(), () -> markOrdersAsPrinted(iOrders)));
+
+                iPrinter.preview(iMainFrame, () -> markOrdersAsPrinted(iOrders), iEmailAction, true);
 
             });
     }
@@ -1598,66 +1598,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
     /**
      *
      * @param iMainFrame
-     * @param iOrder
-     */
-    public static void EmailOrderReport(final SSMainFrame iMainFrame, final SSOrder iOrder) {
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.order"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-
-                                      SSMultiPrinter iPrinter = new SSMultiPrinter();
-                                      SSOrderPrinter iOrderPrinter = new SSOrderPrinter(iOrder, iLanguage);
-
-                                      iPrinter.addReport(iOrderPrinter);
-
-                                      iPrinter.generateReport();
-                                      iPrinter.getPrinter();
-                                      String iFileName = "order.pdf";
-                        if (!PDF_FILE_DIR.exists()) {
-                            PDF_FILE_DIR.mkdirs();
-                        }
-
-                                      try {
-                                          JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                                                  new File(PDF_FILE_DIR, iFileName).getPath());
-                                      } catch (JRException e) {
-                                          LOG.error("Unexpected error", e);
-                                      }
-                                      String iSubject = "Order " + iOrder.getNumber() + " från "
-                                              + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-                                      try {
-                                          if (iOrder.getCustomer() != null) {
-                                              if (!SSMail.sendMail(iOrder.getCustomer().getEMail(), iSubject,
-                                                      iFileName)) {
-                                                  return;
-                                              }
-                                              SwingUtilities.invokeLater(
-                                                      () -> markOrdersAsPrinted(Collections.singletonList(iOrder)));
-                                          }
-                                      } catch (MessagingException e) {
-                                          LOG.error("Unexpected error", e);
-                                          new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-                                          return;
-                                      }
-                                      SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-
-                    });
-    }
-
-    /**
-     *
-     * @param iMainFrame
      * @param iTenders
      */
     public static void TenderReport(final SSMainFrame iMainFrame, final List<SSTender> iTenders) {
@@ -1675,7 +1615,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSTender iTender : iTenders) {
                             SSTenderPrinter iTenderPrinter = new SSTenderPrinter(iTender,
@@ -1683,7 +1623,12 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iTenderPrinter);
                         }
-                        iPrinter.preview(iMainFrame, () -> markTendersAsPrinted(iTenders));
+                        Runnable iEmailAction = forSingle(iTenders, iTender -> createEmailAction(iMainFrame,
+                                () -> getEmailAddress(iTender.getCustomer()),
+                                () -> new SSTenderPrinter(iTender, iLanguage), "Offert " + iTender.getNumber(),
+                                () -> markTendersAsPrinted(iTenders)));
+
+                        iPrinter.preview(iMainFrame, () -> markTendersAsPrinted(iTenders), iEmailAction, true);
 
                     });
     }
@@ -1709,66 +1654,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
     /**
      *
      * @param iMainFrame
-     * @param iTender
-     */
-    public static void EmailTenderReport(final SSMainFrame iMainFrame, final SSTender iTender) {
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.tender"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-
-                                      SSMultiPrinter iPrinter = new SSMultiPrinter();
-                                      SSTenderPrinter iTenderPrinter = new SSTenderPrinter(iTender, iLanguage);
-
-                                      iPrinter.addReport(iTenderPrinter);
-
-                                      iPrinter.generateReport();
-                                      iPrinter.getPrinter();
-                                      String iFileName = "offert.pdf";
-                        if (!PDF_FILE_DIR.exists()) {
-                            PDF_FILE_DIR.mkdirs();
-                        }
-
-                                      try {
-                                          JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                                                  new File(PDF_FILE_DIR, iFileName).getPath());
-                                      } catch (JRException e) {
-                                          LOG.error("Unexpected error", e);
-                                      }
-                                      String iSubject = "Offert " + iTender.getNumber() + " från "
-                                              + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-                                      try {
-                                          if (iTender.getCustomer() != null) {
-                                              if (!SSMail.sendMail(iTender.getCustomer().getEMail(), iSubject,
-                                                      iFileName)) {
-                                                  return;
-                                              }
-                                              SwingUtilities.invokeLater(
-                                                      () -> markTendersAsPrinted(Collections.singletonList(iTender)));
-                                          }
-                                      } catch (MessagingException e) {
-                                          LOG.error("Unexpected error", e);
-                                          new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-                                          return;
-                                      }
-                                      SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-
-                    });
-    }
-
-    /**
-     *
-     * @param iMainFrame
      * @param iOrders
      */
     public static void PickingslipReport(final SSMainFrame iMainFrame, final List<SSOrder> iOrders) {
@@ -1786,7 +1671,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSOrder iOrder : iOrders) {
                             SSPickingslipPrinter iPickingslipPrinter = new SSPickingslipPrinter(
@@ -1820,7 +1705,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSOrder iOrder : iOrders) {
                             SSDeliverynotePrinter iDeliverynotePrinter = new SSDeliverynotePrinter(
@@ -1854,7 +1739,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSPurchaseOrder iPurchaseOrder : iPurchaseOrders) {
                             SSPurchaseOrderPrinter iPurchaseOrderPrinter = new SSPurchaseOrderPrinter(
@@ -1862,7 +1747,14 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iPurchaseOrderPrinter);
                         }
-                        iPrinter.preview(iMainFrame, () -> markPurchaseOrdersAsPrinted(iPurchaseOrders));
+                        Runnable iEmailAction = forSingle(iPurchaseOrders, iPurchaseOrder -> createEmailAction(
+                                iMainFrame, () -> getEmailAddress(iPurchaseOrder.getSupplier()),
+                                () -> new SSPurchaseOrderPrinter(iPurchaseOrder, iLanguage),
+                                "Inköpsorder " + iPurchaseOrder.getNumber(),
+                                () -> markPurchaseOrdersAsPrinted(iPurchaseOrders)));
+
+                        iPrinter.preview(iMainFrame, () -> markPurchaseOrdersAsPrinted(iPurchaseOrders),
+                                iEmailAction, true);
 
 
                     });
@@ -1886,60 +1778,6 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSPurchaseOrderFrame.fireTableDataChanged();
     }
 
-    public static void EmailPurchaseOrderReport(final SSMainFrame iMainFrame, final SSPurchaseOrder iPurchaseOrder) {
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.purchaseorder"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-
-                                      SSMultiPrinter iPrinter = new SSMultiPrinter();
-                                      SSPurchaseOrderPrinter iPurchaseOrderPrinter = new SSPurchaseOrderPrinter(
-                                              iPurchaseOrder, iLanguage);
-
-                                      iPrinter.addReport(iPurchaseOrderPrinter);
-
-                                      iPrinter.generateReport();
-                                      iPrinter.getPrinter();
-                                      String iFileName = "inkopsorder.pdf";
-                        if (!PDF_FILE_DIR.exists()) {
-                            PDF_FILE_DIR.mkdirs();
-                        }
-
-                                      try {
-                                          JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                                                  new File(PDF_FILE_DIR, iFileName).getPath());
-                                      } catch (JRException e) {
-                                          LOG.error("Unexpected error", e);
-                                      }
-                                      String iSubject = "Inköpsorder " + iPurchaseOrder.getNumber() + " från "
-                                              + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-                                      try {
-                                          if (!SSMail.sendMail(iPurchaseOrder.getSupplier().getEMail(), iSubject,
-                                                  iFileName)) {
-                                              return;
-                                          }
-                                          SwingUtilities.invokeLater(() -> markPurchaseOrdersAsPrinted(
-                                                  Collections.singletonList(iPurchaseOrder)));
-                                      } catch (MessagingException e) {
-                                          LOG.error("Unexpected error", e);
-                                          new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-                                          return;
-                                      }
-                                      SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-
-                    });
-    }
-
     /**
      *
      * @param iMainFrame
@@ -1959,7 +1797,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
         SSProgressDialog.runProgress(iMainFrame,
                 () -> {
 
-                        SSMultiPrinter iPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iPrinter = createPdfOnlyPrinter();
 
                         for (SSPurchaseOrder iPurchaseOrder : iPurchaseOrders) {
                             SSInquiryPrinter iInquiryPrinter = new SSInquiryPrinter(iPurchaseOrder,
@@ -1967,58 +1805,12 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iPrinter.addReport(iInquiryPrinter);
                         }
-                        iPrinter.preview(iMainFrame);
+                        // An inquiry never marks the purchase order as printed.
+                        Runnable iEmailAction = forSingle(iPurchaseOrders, iPurchaseOrder -> createEmailAction(
+                                iMainFrame, () -> getEmailAddress(iPurchaseOrder.getSupplier()),
+                                () -> new SSInquiryPrinter(iPurchaseOrder, iLanguage), "Förfrågan", null));
 
-
-                    });
-    }
-
-    public static void EmailInquiryReport(final SSMainFrame iMainFrame, final  SSPurchaseOrder iPurchaseOrder) {
-        SSLanguageDialog iDialog = new SSLanguageDialog(iMainFrame,
-                SSBundle.getBundle().getString("report.title.inquiry"));
-
-        iDialog.setLocationRelativeTo(iMainFrame);
-        if (iDialog.showDialog() != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        final Locale iLanguage = iDialog.getLanguage();
-
-        SSProgressDialog.runProgress(iMainFrame,
-                () -> {
-
-                                      SSMultiPrinter iPrinter = new SSMultiPrinter();
-                                      SSInquiryPrinter iInquiryPrinter = new SSInquiryPrinter(iPurchaseOrder,
-                                              iLanguage);
-
-                                      iPrinter.addReport(iInquiryPrinter);
-                                      iPrinter.generateReport();
-                                      iPrinter.getPrinter();
-                                      String iFileName = "forfragan.pdf";
-                        if (!PDF_FILE_DIR.exists()) {
-                            PDF_FILE_DIR.mkdirs();
-                        }
-
-                                      try {
-                                          JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                                                  new File(PDF_FILE_DIR, iFileName).getPath());
-                                      } catch (JRException e) {
-                                          LOG.error("Unexpected error", e);
-                                      }
-                                      String iSubject = "Förfrågan från "
-                                              + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-                                      try {
-                                          if (!SSMail.sendMail(iPurchaseOrder.getSupplier().getEMail(), iSubject,
-                                                  iFileName)) {
-                                              return;
-                                          }
-                                      } catch (MessagingException e) {
-                                          LOG.error("Unexpected error", e);
-                                          new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-                                          return;
-                                      }
-                                      SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
+                        iPrinter.preview(iMainFrame, null, iEmailAction, true);
 
 
                     });
@@ -2086,7 +1878,7 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
                             iInvoicesForCustomer.add(iInvoice);
                         }
                         // Create the multi report
-                        SSMultiPrinter iMultiPrinter = new SSMultiPrinter();
+                        SSMultiPrinter iMultiPrinter = createPdfOnlyPrinter();
 
                         // Get the invoices for the customer
                         for (Map.Entry<SSCustomer, List<SSInvoice>> ssCustomerListEntry : iInvoicesPerCustomer.entrySet()) {
@@ -2097,59 +1889,14 @@ public class SSReportFactory {    private static final Logger LOG = LoggerFactor
 
                             iMultiPrinter.addReport(iPrinter);
                         }
-                        Map.Entry<SSCustomer, List<SSInvoice>> iSingleCustomerEntry = iInvoicesPerCustomer.size() == 1
-                                ? iInvoicesPerCustomer.entrySet().iterator().next()
-                                : null;
-                        Runnable iEmailAction = null;
-                        if (iSingleCustomerEntry != null) {
-                            SSCustomer iCustomer = iSingleCustomerEntry.getKey();
-                            List<SSInvoice> iCustomerInvoices = iSingleCustomerEntry.getValue();
+                        Runnable iEmailAction = forSingle(new ArrayList<>(iInvoicesPerCustomer.entrySet()),
+                                iEntry -> createEmailAction(iMainFrame, () -> getEmailAddress(iEntry.getKey()),
+                                        () -> new SSReminderPrinter(iEntry.getValue(), iEntry.getKey(), iLanguage),
+                                        "Betalningspåminnelse", null));
 
-                            iEmailAction = () -> {
-                                if (iCustomer == null || !SSMail.isOk(iCustomer)) {
-                                    return;
-                                }
-                                sendReminderByEmail(iCustomerInvoices, iCustomer, iLanguage);
-                            };
-                        }
                         iMultiPrinter.preview(iMainFrame, iRegisterAdapter, null, iEmailAction, true);
 
                     });
-    }
-
-    private static boolean sendReminderByEmail(List<SSInvoice> iInvoices, SSCustomer iCustomer, Locale iLanguage) {
-        if (iInvoices == null || iInvoices.isEmpty() || iCustomer == null) {
-            return false;
-        }
-        SSMultiPrinter iPrinter = new SSMultiPrinter();
-        SSReminderPrinter iReminderPrinter = new SSReminderPrinter(iInvoices, iCustomer, iLanguage);
-
-        iPrinter.addReport(iReminderPrinter);
-        iPrinter.generateReport();
-        iPrinter.getPrinter();
-        String iFileName = "paminnelse.pdf";
-        if (!PDF_FILE_DIR.exists()) {
-            PDF_FILE_DIR.mkdirs();
-        }
-        try {
-            JasperExportManager.exportReportToPdfFile(iPrinter.getPrinter(),
-                    new File(PDF_FILE_DIR, iFileName).getPath());
-        } catch (JRException e) {
-            LOG.error("Unexpected error", e);
-        }
-        String iSubject = "Betalningspåminnelse från " + se.swedsoft.bookkeeping.data.system.SSCompanyYearContext.getCurrentCompany().getName();
-
-        try {
-            if (!SSMail.sendMail(iCustomer.getEMail(), iSubject, iFileName)) {
-                return false;
-            }
-        } catch (MessagingException e) {
-            LOG.error("Unexpected error", e);
-            new SSErrorDialog(SSMainFrame.getInstance(), "mail.somethingwrong");
-            return false;
-        }
-        SSInformationDialog.showDialog(SSMainFrame.getInstance(), "mail.success");
-        return true;
     }
 
     /**

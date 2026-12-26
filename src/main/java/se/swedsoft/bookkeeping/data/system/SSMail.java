@@ -73,9 +73,7 @@ public class SSMail {
         SSUtil.verifyNotNull("Arguments to sendMail can not be null", pTo, pSubject,
                 pFileName);
 
-        if (SSQueryDialog.showDialog(SSMainFrame.getInstance(), SSBundle.getBundle(),
-                "mail.send", pTo)
-                != JOptionPane.OK_OPTION) {
+        if (!confirmSend(pTo)) {
             return false;
         }
 
@@ -104,6 +102,35 @@ public class SSMail {
             logMailFailure(company.getMailServer(), message, e);
             throw e;
         }
+    }
+
+    /**
+     * Asks if the mail should be sent. May be called from any thread; the dialog is shown on the event dispatch
+     * thread.
+     *
+     * @param pTo recipient address
+     * @return true if the user chose to send
+     */
+    private static boolean confirmSend(String pTo) {
+        final boolean[] approved = new boolean[] { false };
+        Runnable showDialog = () -> approved[0] = SSQueryDialog.showDialog(SSMainFrame.getInstance(),
+                SSBundle.getBundle(), "mail.send", pTo) == JOptionPane.OK_OPTION;
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            showDialog.run();
+            return approved[0];
+        }
+        try {
+            SwingUtilities.invokeAndWait(showDialog);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOG.warn("Mail confirmation dialog was interrupted", e);
+            return false;
+        } catch (InvocationTargetException e) {
+            LOG.error("Mail confirmation dialog could not be shown", e);
+            return false;
+        }
+        return approved[0];
     }
 
     /**

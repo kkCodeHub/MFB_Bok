@@ -9,6 +9,7 @@ import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.data.system.SSSalesContext;
 import se.swedsoft.bookkeeping.gui.util.model.SSDefaultTableModel;
 import se.swedsoft.bookkeeping.print.SSPrinter;
+import se.swedsoft.bookkeeping.print.util.SSPrintFileName;
 import se.swedsoft.bookkeeping.print.util.SSQuantityPrintUtil;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
 
@@ -63,6 +64,17 @@ public class SSInquiryPrinter extends SSPrinter {
         addParameter("title.number", iBundle.getString("inquiryreport.title.number"));
 
         return iBundle.getString("inquiryreport.title");
+    }
+
+    /**
+     * Gets the suggested file name: document type, number, supplier number and year.
+     *
+     * @return file name without extension
+     */
+    @Override
+    public String getFileName() {
+        return SSPrintFileName.buildFromTitle(iBundle.getString("inquiryreport.title"),
+                iPurchaseOrder.getNumber(), iPurchaseOrder.getSupplierNr(), iPurchaseOrder.getLocalDate());
     }
 
     /**

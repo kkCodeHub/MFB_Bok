@@ -4,7 +4,6 @@ package se.swedsoft.bookkeeping.gui.order;
 import se.swedsoft.bookkeeping.calc.math.SSOrderMath;
 import se.swedsoft.bookkeeping.data.*;
 import se.swedsoft.bookkeeping.data.system.SSDB;
-import se.swedsoft.bookkeeping.data.system.SSMail;
 import se.swedsoft.bookkeeping.data.system.SSSalesContext;
 import se.swedsoft.bookkeeping.data.system.SSCompanyYearContext;
 import se.swedsoft.bookkeeping.data.system.SSProductContext;
@@ -381,22 +380,6 @@ public class SSOrderFrame extends SSDefaultTableFrame {    private static final 
 
                     });
 
-        iTable.addSelectionDependentComponent(iMenuItem);
-        iMenuItem = iButton2.add("orderframe.print.emailorderreport",
-                e -> {
-
-                        SSOrder iSelected = iModel.getSelectedRow(iTable);
-
-                        iSelected = getOrder(iSelected);
-                        if (iSelected == null) {
-                            return;
-                        }
-                        if (!SSMail.isOk(iSelected.getCustomer())) {
-                            return;
-                        }
-                        SSReportFactory.EmailOrderReport(getMainFrame(), iSelected);
-
-                    });
         iTable.addSelectionDependentComponent(iMenuItem);
         iMenuItem = iButton2.add("orderframe.print.deliverynote", e -> {
 

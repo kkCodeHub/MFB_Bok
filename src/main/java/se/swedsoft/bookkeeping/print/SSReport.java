@@ -70,6 +70,8 @@ public class SSReport {    private static final Logger LOG = LoggerFactory.getLo
 
     private String iFileName;
 
+    private boolean iPdfOnly;
+
     protected Map<String, Object     > iParameters;
 
     protected Map<ReportField, String> iFields;
@@ -105,6 +107,24 @@ public class SSReport {    private static final Logger LOG = LoggerFactory.getLo
      */
     public String getFileName() {
         return iFileName;
+    }
+
+    /**
+     * Sets whether the report may only be saved as PDF from the preview.
+     *
+     * @param pPdfOnly true to allow PDF only, false to allow all formats
+     */
+    public void setPdfOnly(boolean pPdfOnly) {
+        iPdfOnly = pPdfOnly;
+    }
+
+    /**
+     * Returns whether the report may only be saved as PDF from the preview.
+     *
+     * @return true if only PDF is allowed
+     */
+    public boolean isPdfOnly() {
+        return iPdfOnly;
     }
 
     /**

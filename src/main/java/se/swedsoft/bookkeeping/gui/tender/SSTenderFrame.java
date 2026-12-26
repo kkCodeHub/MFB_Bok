@@ -3,7 +3,6 @@ package se.swedsoft.bookkeeping.gui.tender;
 
 import se.swedsoft.bookkeeping.data.SSTender;
 import se.swedsoft.bookkeeping.data.system.SSDB;
-import se.swedsoft.bookkeeping.data.system.SSMail;
 
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.order.SSOrderDialog;
@@ -217,23 +216,6 @@ public class SSTenderFrame extends SSDefaultTableFrame {
 
                     });
 
-        iTable.addSelectionDependentComponent(iMenuItem);
-        iMenuItem = iButton2.add("tenderframe.print.emailtenderreport",
-                e -> {
-
-                        SSTender iSelected = iModel.getSelectedRow(iTable);
-
-                        iSelected = getTender(iSelected);
-                        if (iSelected == null) {
-                            return;
-                        }
-
-                        if (!SSMail.isOk(iSelected.getCustomer())) {
-                            return;
-                        }
-                        SSReportFactory.EmailTenderReport(getMainFrame(), iSelected);
-
-                    });
         iTable.addSelectionDependentComponent(iMenuItem);
         iButton2.addSeparator();
         iButton2.add("tenderframe.print.tenderlistreport", e -> SSReportFactory.TenderListReport(getMainFrame()));

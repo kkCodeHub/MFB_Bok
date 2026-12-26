@@ -2,24 +2,19 @@ package se.swedsoft.bookkeeping.print.view;
 
 
 import net.sf.jasperreports.engine.JRException;
-import net.sf.jasperreports.engine.JasperExportManager;
 import net.sf.jasperreports.engine.JasperPrint;
-import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
-import net.sf.jasperreports.export.SimpleExporterInput;
-import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
-import net.sf.jasperreports.view.save.JRRtfSaveContributor;
 import se.swedsoft.bookkeeping.gui.SSMainFrame;
 import se.swedsoft.bookkeeping.gui.status.SSStatusBar;
 import se.swedsoft.bookkeeping.gui.util.SSBundle;
 import se.swedsoft.bookkeeping.gui.util.components.SSButton;
+import se.swedsoft.bookkeeping.gui.util.dialogs.SSErrorDialog;
+import se.swedsoft.bookkeeping.gui.util.filechooser.SSFileChooser;
 import se.swedsoft.bookkeeping.gui.util.filechooser.SSJasperFileChooser;
-import se.swedsoft.bookkeeping.gui.util.filechooser.util.SSFilterHTM;
-import se.swedsoft.bookkeeping.gui.util.filechooser.util.SSFilterPDF;
-import se.swedsoft.bookkeeping.gui.util.filechooser.util.SSFilterRTF;
-import se.swedsoft.bookkeeping.gui.util.filechooser.util.SSFilterXLSX;
+import se.swedsoft.bookkeeping.gui.util.filechooser.SSPdfFileChooser;
 import se.swedsoft.bookkeeping.gui.util.frame.SSDefaultTableFrame;
 import se.swedsoft.bookkeeping.print.SSReport;
 import se.swedsoft.bookkeeping.print.util.SSPrintJob;
+import se.swedsoft.bookkeeping.print.util.SSReportExport;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
@@ -27,7 +22,6 @@ import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.util.Locale;
 import java.util.ResourceBundle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -98,7 +92,9 @@ public class SSJasperPreviewFrame extends SSDefaultTableFrame implements Propert
         SSButton iButton = new SSButton("ICON_SAVEITEM", "printpreviewframe.savebutton",
                 e -> {
 
-                        SSJasperFileChooser iFileChooser = SSJasperFileChooser.getInstance();
+                        SSFileChooser iFileChooser = iReport != null && iReport.isPdfOnly()
+                                ? SSPdfFileChooser.getInstance()
+                                : SSJasperFileChooser.getInstance();
 
                         if (iReport != null) {
                             String iTitle = iReport.getFileName();
@@ -115,7 +111,6 @@ public class SSJasperPreviewFrame extends SSDefaultTableFrame implements Propert
 
                         if (iFileChooser.showSaveDialog(SSJasperPreviewFrame.this)
                                 == JFileChooser.APPROVE_OPTION) {
-                            fireOutputAction();
                             saveDocument(iFileChooser.getFileFilter(),
                                     iFileChooser.getSelectedFile());
                         }
@@ -419,72 +414,22 @@ public class SSJasperPreviewFrame extends SSDefaultTableFrame implements Propert
     }
 
     /**
-     * Saves the current report using the selected format.
+     * Saves the current report. The output action is run only when the file has been written.
      *
      * @param pFileFilter active file filter that decides output format
      * @param pSelectedFile destination file selected by user
      */
-    private void saveDocument(FileFilter pFileFilter, File pSelectedFile) {
-        String iFileName = pSelectedFile.getAbsolutePath();
-        String iFileExt = getExtension(pSelectedFile);
-
-        // Pdf
-        if (iFileExt.equals("pdf")
-                || (iFileExt.isEmpty() && pFileFilter instanceof SSFilterPDF)) {
-            try {
-                if (iFileExt.isEmpty()) {
-                    iFileName = iFileName + ".pdf";
-                }
-
-                JasperExportManager.exportReportToPdfFile(iPrinter, iFileName);
-            } catch (JRException ex) {
-                LOG.error("Unexpected error", ex);
-            }
+    void saveDocument(FileFilter pFileFilter, File pSelectedFile) {
+        try {
+            SSReportExport.save(iPrinter, pFileFilter, pSelectedFile);
+        } catch (JRException ex) {
+            LOG.error("Could not save report", ex);
+            SSErrorDialog.showDialog(SSMainFrame.getInstance(),
+                    bundle.getString("printpreviewframe.savefailed.title"),
+                    bundle.getString("printpreviewframe.savefailed.message"));
+            return;
         }
-        // html
-        if (iFileExt.equals("htm") || iFileExt.equals("html")
-                || (iFileExt.isEmpty() && pFileFilter instanceof SSFilterHTM)) {
-            try {
-                if (iFileExt.isEmpty()) {
-                    iFileName = iFileName + ".htm";
-                }
-
-                JasperExportManager.exportReportToHtmlFile(iPrinter, iFileName);
-            } catch (JRException ex) {
-                LOG.error("Unexpected error", ex);
-            }
-        }
-
-        // RTF
-        if (iFileExt.equals(".rtf")
-                || (iFileExt.isEmpty() && pFileFilter instanceof SSFilterRTF)) {
-            try {
-                JRRtfSaveContributor iSaver = new JRRtfSaveContributor(Locale.forLanguageTag("sv-SE"), bundle);
-
-                iSaver.save(iPrinter, pSelectedFile);
-            } catch (JRException ex) {
-                LOG.error("Unexpected error", ex);
-            }
-        }
-
-        // Excel
-        if (iFileExt.equals("xlsx")
-                || (iFileExt.isEmpty() && pFileFilter instanceof SSFilterXLSX)) {
-
-            try {
-                if (iFileExt.isEmpty()) {
-                    iFileName = iFileName + ".xlsx";
-                }
-
-                JRXlsxExporter iExporter = new JRXlsxExporter();
-                iExporter.setExporterInput(new SimpleExporterInput(iPrinter));
-                iExporter.setExporterOutput(new SimpleOutputStreamExporterOutput(iFileName));
-                iExporter.exportReport();
-            } catch (JRException ex) {
-                LOG.error("Unexpected error", ex);
-            }
-        }
-
+        fireOutputAction();
     }
 
     private void fireOutputAction() {
@@ -493,22 +438,6 @@ public class SSJasperPreviewFrame extends SSDefaultTableFrame implements Propert
         }
         iOutputActionHandled = true;
         iOnOutputAction.run();
-    }
-
-    /*
-     * Get the lowercase extension of a file.
-     */
-    private String getExtension(File pFile) {
-        String ext = null;
-        String s = pFile.getName();
-
-        int i = s.lastIndexOf('.');
-
-        if (i > 0 && i < s.length() - 1) {
-            ext = s.substring(i + 1).toLowerCase();
-        }
-
-        return ext == null ? "" : ext.toLowerCase();
     }
 
     @Override

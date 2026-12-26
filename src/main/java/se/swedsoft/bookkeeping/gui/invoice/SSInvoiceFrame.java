@@ -324,7 +324,8 @@ public class SSInvoiceFrame extends SSDefaultTableFrame {
                         }
 
                     });
-        iTable.addSelectionDependentComponent(iMenuItem);
+        // The OCR invoice is turned off. It must not depend on the selection, since that would enable it again.
+        iMenuItem.setEnabled(false);
 
         iMenuButton.addSeparator();
         iMenuButton.add("invoiceframe.print.invoicelistreport", e -> SSReportFactory.InvoiceListReport(getMainFrame()));

@@ -11,6 +11,7 @@ import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.data.system.SSSalesContext;
 import se.swedsoft.bookkeeping.gui.util.model.SSDefaultTableModel;
 import se.swedsoft.bookkeeping.print.SSPrinter;
+import se.swedsoft.bookkeeping.print.util.SSPrintFileName;
 import se.swedsoft.bookkeeping.print.util.SSQuantityPrintUtil;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
 
@@ -66,6 +67,17 @@ public class SSTenderPrinter extends SSPrinter {
         addParameter("title.number", iBundle.getString("tenderreport.title.number"));
 
         return iBundle.getString("tenderreport.title");
+    }
+
+    /**
+     * Gets the suggested file name: document type, number, customer number and year.
+     *
+     * @return file name without extension
+     */
+    @Override
+    public String getFileName() {
+        return SSPrintFileName.buildFromTitle(iBundle.getString("tenderreport.title"), iTender.getNumber(),
+                iTender.getCustomerNr(), iTender.getLocalDate());
     }
 
     /**

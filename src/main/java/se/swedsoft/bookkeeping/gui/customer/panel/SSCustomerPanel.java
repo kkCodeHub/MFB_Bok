@@ -119,7 +119,6 @@ public class SSCustomerPanel {
                     });
 
             });
-
         iInvoiceCurrency.getComboBox().setModel(SSCurrencyTableModel.getDropDownModel());
         iInvoiceCurrency.getComboBox().setSearchColumns(0);
         iInvoiceCurrency.setEditingFactory(SSCurrencyTableModel.getEditingFactory(iOwner));

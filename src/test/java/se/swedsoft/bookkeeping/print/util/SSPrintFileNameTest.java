@@ -32,4 +32,15 @@ class SSPrintFileNameTest {
         assertEquals("Kundfaktura 5, AB 2026",
                 SSPrintFileName.build("Kundfaktura", 5, "A/B(*)", LocalDate.of(2026, 1, 1)));
     }
+
+    @Test
+    void buildsNameFromUpperCaseTitle() {
+        assertEquals("Inköpsorder 12, 7 2026",
+                SSPrintFileName.buildFromTitle("INKÖPSORDER", 12, "7", LocalDate.of(2026, 1, 1)));
+    }
+
+    @Test
+    void convertsAttachmentNameToAscii() {
+        assertEquals("Inkopsorder 12, A 2026", SSPrintFileName.toAscii("Inköpsorder 12, Å 2026"));
+    }
 }
