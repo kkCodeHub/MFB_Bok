@@ -110,7 +110,7 @@ public class V2AccountingYearRepository {
             try (PreparedStatement iStatement = connection.prepareStatement(
                     "INSERT INTO tbl_accountingyear(companyid,from_date,to_date,accountplan_id,"
                             + "accountplan,accountplan_schema_version,accountplan_compression_flag,"
-                            + "accountplan_checksum,accountplan_snapshot_version) VALUES(?,?,?,?,?,?,?,?,?)",
+                            + "accountplan_checksum,accountplan_snapshot_version,cash) VALUES(?,?,?,?,?,?,?,?,?,?)",
                     Statement.RETURN_GENERATED_KEYS)) {
 
                 iStatement.setObject(1, currentCompany.getId());
@@ -122,6 +122,7 @@ public class V2AccountingYearRepository {
                 iStatement.setObject(7, year.getAccountPlanCompressionFlag());
                 iStatement.setObject(8, checksum);
                 iStatement.setObject(9, snapshotText == null ? 0 : 1);
+                iStatement.setBoolean(10, year.isCash());
                 iStatement.executeUpdate();
 
                 try (ResultSet iKeys = iStatement.getGeneratedKeys()) {
@@ -156,7 +157,7 @@ public class V2AccountingYearRepository {
                     "UPDATE tbl_accountingyear SET from_date=?,to_date=?,accountplan_id=?,"
                             + "accountplan=?,accountplan_schema_version=?,accountplan_compression_flag=?,"
                             + "accountplan_checksum=?,accountplan_snapshot_version=?,accountplan_updated_at=?,"
-                            + "accountplan_updated_by=?,accountplan_name=?,accountplan_dirty_flag=? WHERE id=?")) {
+                            + "accountplan_updated_by=?,accountplan_name=?,accountplan_dirty_flag=?,cash=? WHERE id=?")) {
 
                 iStatement.setObject(1, java.sql.Date.valueOf(year.getLocalFrom()));
                 iStatement.setObject(2, java.sql.Date.valueOf(year.getLocalTo()));
@@ -184,7 +185,8 @@ public class V2AccountingYearRepository {
                 iStatement.setObject(10, year.getAccountPlanUpdatedBy());
                 iStatement.setObject(11, year.getAccountPlan() == null ? null : year.getAccountPlan().getName());
                 iStatement.setObject(12, false);
-                iStatement.setObject(13, year.getId());
+                iStatement.setBoolean(13, year.isCash());
+                iStatement.setObject(14, year.getId());
                 iStatement.executeUpdate();
             }
 
@@ -469,6 +471,7 @@ public class V2AccountingYearRepository {
         if (iToDate != null) {
             iAccountingYear.setLocalTo(iToDate.toLocalDate());
         }
+        iAccountingYear.setCash(iResultSet.getBoolean("cash"));
 
         SSAccountPlan iYearPlan = new SSAccountPlan();
         List<SSAccount> liveAccounts = loadAccountsForYear(iAccountingYear.getId());

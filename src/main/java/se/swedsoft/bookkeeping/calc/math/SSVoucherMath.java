@@ -645,7 +645,7 @@ public class SSVoucherMath {
 
             iNewRow.setAdded(false);
             iNewRow.setEditedSignature(null);
-            iNewRow.setLocalEditedDate(null);
+            iNewRow.setEditedDateTime(null);
 
             iNew.add(iNewRow);
         }

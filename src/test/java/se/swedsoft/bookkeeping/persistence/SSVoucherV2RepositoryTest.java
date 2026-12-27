@@ -18,6 +18,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -146,6 +147,57 @@ class SSVoucherV2RepositoryTest {
         assertThat(Repositories.vouchers().findBySeriesAndNumber(year, "B", 61002)).isEmpty();
 
         Repositories.vouchers().delete(reloadedA.get());
+    }
+
+    @Test
+    void rDateIsStoredUpdatedAndCleared() {
+        LocalDateTime initial = LocalDateTime.of(2026, 6, 15, 13, 45, 30, 123_456_000);
+        LocalDateTime changed = LocalDateTime.of(2026, 7, 1, 8, 5, 0);
+        SSVoucher voucher = new SSVoucher(61003);
+        voucher.setSeries("C");
+        voucher.setLocalDate(LocalDate.of(2026, 6, 15));
+        voucher.setDescription("RDATE voucher");
+        voucher.setRDate(initial);
+
+        Repositories.vouchers().add(voucher);
+        SSVoucher stored = Repositories.vouchers().findBySeriesAndNumber(year, "C", 61003).orElseThrow();
+        assertThat(stored.getRDate()).isEqualTo(initial);
+        assertThat(new SSVoucher(stored).getRDate()).isEqualTo(initial);
+
+        stored.setRDate(changed);
+        Repositories.vouchers().update(stored);
+        assertThat(Repositories.vouchers().findByNumber(year, 61003).orElseThrow().getRDate()).isEqualTo(changed);
+        assertThat(Repositories.vouchers().findByYear(year))
+                .filteredOn(v -> v.getNumber() == 61003)
+                .extracting(SSVoucher::getRDate)
+                .containsExactly(changed);
+
+        stored.setRDate(null);
+        Repositories.vouchers().update(stored);
+        SSVoucher cleared = Repositories.vouchers().findBySeriesAndNumber(year, "C", 61003).orElseThrow();
+        assertThat(cleared.getRDate()).isNull();
+        assertThat(cleared.getDescription()).isEqualTo("RDATE voucher");
+
+        Repositories.vouchers().delete(cleared);
+        assertThat(Repositories.vouchers().findBySeriesAndNumber(year, "C", 61003)).isEmpty();
+    }
+
+    @Test
+    void newVoucherWithoutRDateIsRegisteredWithCurrentTimestamp() {
+        SSVoucher voucher = new SSVoucher(61004);
+        voucher.setSeries("D");
+        voucher.setLocalDate(LocalDate.of(2026, 6, 15));
+        voucher.setDescription("Voucher without RDATE");
+
+        LocalDateTime before = LocalDateTime.now().minusSeconds(1);
+        Repositories.vouchers().add(voucher);
+        LocalDateTime after = LocalDateTime.now().plusSeconds(1);
+
+        SSVoucher stored = Repositories.vouchers().findBySeriesAndNumber(year, "D", 61004).orElseThrow();
+        assertThat(stored.getRDate()).isBetween(before, after);
+        assertThat(voucher.getRDate()).isBetween(before, after);
+
+        Repositories.vouchers().delete(stored);
     }
 
     private static SSVoucherRow voucherRow(int accountNumber, BigDecimal debet, BigDecimal credit) {

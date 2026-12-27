@@ -8,7 +8,7 @@ import se.swedsoft.bookkeeping.data.system.SSDB;
 import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 
@@ -28,7 +28,7 @@ public class SSVoucherRow implements Cloneable {
 
     private BigDecimal iCredit;
 
-    private LocalDate iEditedDate;
+    private LocalDateTime iEditedDate;
 
     private String iEditedSignature;
 
@@ -230,17 +230,20 @@ public class SSVoucherRow implements Cloneable {
     // //////////////////////////////////////////////////////////////////
 
     /**
+     * Returns when the row was edited.
      *
+     * @return the timestamp, or null if the row has not been edited
      */
-    public LocalDate getLocalEditedDate() {
+    public LocalDateTime getEditedDateTime() {
         return iEditedDate;
     }
 
     /**
+     * Sets when the row was edited.
      *
-     * @param pEditedDate
+     * @param pEditedDate the timestamp, or null to clear it
      */
-    public void setLocalEditedDate(LocalDate pEditedDate) {
+    public void setEditedDateTime(LocalDateTime pEditedDate) {
         iEditedDate = pEditedDate;
     }
 
@@ -284,7 +287,7 @@ public class SSVoucherRow implements Cloneable {
      */
     public void setCrossed(String pSignature) {
         iCrossed = true;
-        iEditedDate = SSDateUtil.today();
+        iEditedDate = SSDateUtil.now();
         iEditedSignature = pSignature;
     }
 
@@ -311,7 +314,7 @@ public class SSVoucherRow implements Cloneable {
      */
     public void setAdded(String pSignature) {
         iAdded = true;
-        iEditedDate = SSDateUtil.today();
+        iEditedDate = SSDateUtil.now();
         iEditedSignature = pSignature;
     }
 

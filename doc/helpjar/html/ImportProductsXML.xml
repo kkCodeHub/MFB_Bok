@@ -13,7 +13,7 @@
                   </note>
                   <inlinegraphic fileref="../images/header.png" width="18.522cm" depth="0.53cm"/> Importera produkter (XML)</para>
                <para/>
-               <para>Du kan importera produkter i XML-format från en XML-fil som skapats från exempelvis en E-butik som stödjer vårt format för XML-filer eller från en XML-fil som skapats i våra program.De produkter som importeras i Fribok Administration uppdaterar redan registrerade produkter eller läggs till som nya produkter.</para>
+               <para>Du kan importera produkter i XML-format från en XML-fil som skapats från exempelvis en E-butik som stödjer vårt format för XML-filer eller från en XML-fil som skapats i våra program.De produkter som importeras i MFB Bokföring uppdaterar redan registrerade produkter eller läggs till som nya produkter.</para>
                <para/>
                <para>Copyright 2006-2018 - Fribok.org</para>
             </entry>

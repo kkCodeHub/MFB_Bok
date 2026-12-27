@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS tbl_accountingyear (
     accountplan_name              VARCHAR(256),
     -- Active set marker for dirty-flag tracking (Hybrid Light)
     accountplan_dirty_flag        BOOLEAN       DEFAULT FALSE,
+    cash               BOOLEAN       DEFAULT FALSE,
     CONSTRAINT pk_accountingyear PRIMARY KEY (id),
     CONSTRAINT fk_year_company   FOREIGN KEY (companyid)      REFERENCES tbl_company(id)
     -- accountplan_id is a soft reference only (no FK) in the snapshot model;
@@ -227,6 +228,7 @@ CREATE TABLE IF NOT EXISTS tbl_voucher (
     number             INTEGER       NOT NULL,
     yearid             INTEGER       NOT NULL,
     vdate              DATE,
+    rdate              TIMESTAMP,
     description        VARCHAR(500),
     corrects_id        INTEGER,
     corrected_by_id    INTEGER,
@@ -247,7 +249,7 @@ CREATE TABLE IF NOT EXISTS tbl_voucher_row (
     result_unit_number VARCHAR(50),
     debet              DECIMAL(18,2),
     credit             DECIMAL(18,2),
-    edited_date        DATE,
+    edited_date        TIMESTAMP,
     edited_signature   VARCHAR(100),
     crossed            BOOLEAN       DEFAULT FALSE,
     added              BOOLEAN       DEFAULT FALSE,

@@ -8,14 +8,16 @@ import se.swedsoft.bookkeeping.data.SSVoucher;
 import se.swedsoft.bookkeeping.data.SSVoucherRow;
 import se.swedsoft.bookkeeping.data.system.SSEventTriggerSyncContext;
 import se.swedsoft.bookkeeping.persistence.Repositories;
+import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Types;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -71,7 +73,7 @@ public class V2VoucherRepository {
             while (true) {
                 int count = 0;
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT id, series, number, yearid, vdate, description, corrects_id, corrected_by_id "
+                        "SELECT id, series, number, yearid, vdate, rdate, description, corrects_id, corrected_by_id "
                                 + "FROM tbl_voucher WHERE yearid=? AND id>?")) {
                     statement.setObject(1, year.getId());
                     statement.setObject(2, maxId);
@@ -100,7 +102,7 @@ public class V2VoucherRepository {
         }
         try {
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT id, series, number, yearid, vdate, description, corrects_id, corrected_by_id "
+                    "SELECT id, series, number, yearid, vdate, rdate, description, corrects_id, corrected_by_id "
                             + "FROM tbl_voucher WHERE number=? AND yearid=?")) {
                 statement.setObject(1, number);
                 statement.setObject(2, year.getId());
@@ -125,7 +127,7 @@ public class V2VoucherRepository {
         }
         try {
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT id, series, number, yearid, vdate, description, corrects_id, corrected_by_id "
+                    "SELECT id, series, number, yearid, vdate, rdate, description, corrects_id, corrected_by_id "
                             + "FROM tbl_voucher WHERE number=? AND yearid=? AND series=?")) {
                 statement.setObject(1, number);
                 statement.setObject(2, year.getId());
@@ -161,15 +163,17 @@ public class V2VoucherRepository {
         SSNewAccountingYear year = resolveYear(voucher);
         try {
             try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE tbl_voucher SET series=?,vdate=?,description=?,corrects_id=?,corrected_by_id=? WHERE number=? AND yearid=? AND series=?")) {
+                    "UPDATE tbl_voucher SET series=?,vdate=?,rdate=?,description=?,corrects_id=?,corrected_by_id=? "
+                            + "WHERE number=? AND yearid=? AND series=?")) {
                 statement.setObject(1, voucher.getSeries());
                 statement.setObject(2, java.sql.Date.valueOf(voucher.getLocalDate()));
-                statement.setObject(3, voucher.getDescription());
-                statement.setObject(4, getVoucherIdByNumberV2(voucher.getCorrects(), year.getId()));
-                statement.setObject(5, getVoucherIdByNumberV2(voucher.getCorrectedBy(), year.getId()));
-                statement.setObject(6, voucher.getNumber());
-                statement.setObject(7, year.getId());
-                statement.setObject(8, voucher.getSeries());
+                statement.setTimestamp(3, toTimestamp(voucher.getRDate()));
+                statement.setObject(4, voucher.getDescription());
+                statement.setObject(5, getVoucherIdByNumberV2(voucher.getCorrects(), year.getId()));
+                statement.setObject(6, getVoucherIdByNumberV2(voucher.getCorrectedBy(), year.getId()));
+                statement.setObject(7, voucher.getNumber());
+                statement.setObject(8, year.getId());
+                statement.setObject(9, voucher.getSeries());
                 statement.executeUpdate();
             }
 
@@ -237,17 +241,20 @@ public class V2VoucherRepository {
                 voucher.setNumber(findLastNumber(year.getId(), voucher.getSeries()) + 1);
             }
 
+            LocalDateTime registered = voucher.getRDate() == null ? SSDateUtil.now() : voucher.getRDate();
             Integer voucherId = null;
             try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO tbl_voucher(series,number,yearid,vdate,description,corrects_id,corrected_by_id) VALUES(?,?,?,?,?,?,?)",
+                    "INSERT INTO tbl_voucher(series,number,yearid,vdate,rdate,description,corrects_id,corrected_by_id) "
+                            + "VALUES(?,?,?,?,?,?,?,?)",
                     Statement.RETURN_GENERATED_KEYS)) {
                 statement.setObject(1, voucher.getSeries());
                 statement.setObject(2, voucher.getNumber());
                 statement.setObject(3, year.getId());
                 statement.setObject(4, java.sql.Date.valueOf(voucher.getLocalDate()));
-                statement.setObject(5, voucher.getDescription());
-                statement.setObject(6, getVoucherIdByNumberV2(voucher.getCorrects(), year.getId()));
-                statement.setObject(7, getVoucherIdByNumberV2(voucher.getCorrectedBy(), year.getId()));
+                statement.setTimestamp(5, toTimestamp(registered));
+                statement.setObject(6, voucher.getDescription());
+                statement.setObject(7, getVoucherIdByNumberV2(voucher.getCorrects(), year.getId()));
+                statement.setObject(8, getVoucherIdByNumberV2(voucher.getCorrectedBy(), year.getId()));
                 statement.executeUpdate();
                 try (ResultSet keys = statement.getGeneratedKeys()) {
                     if (keys.next()) {
@@ -266,6 +273,7 @@ public class V2VoucherRepository {
             Repositories.voucherSeriesCounters().updateLastNumber(year.getId(), voucher.getSeries(), voucher.getNumber());
 
             connection.commit();
+            voucher.setRDate(registered);
             SSEventTriggerSyncContext.triggerAction(
                     "NEWVOUCHER", "TBL_VOUCHER", toTriggerIdentifier(voucher));
         } catch (SQLException e) {
@@ -427,8 +435,8 @@ public class V2VoucherRepository {
                     row.setResultUnitNr(resultSet.getString("result_unit_number"));
                     row.setDebet(resultSet.getBigDecimal("debet"));
                     row.setCredit(resultSet.getBigDecimal("credit"));
-                    java.sql.Date iEditedDate = resultSet.getDate("edited_date");
-                    row.setLocalEditedDate(iEditedDate == null ? null : iEditedDate.toLocalDate());
+                    Timestamp iEditedDate = resultSet.getTimestamp("edited_date");
+                    row.setEditedDateTime(iEditedDate == null ? null : iEditedDate.toLocalDateTime());
                     row.setEditedSignature(resultSet.getString("edited_signature"));
                     row.setCrossed(resultSet.getBoolean("crossed"));
                     row.setAdded(resultSet.getBoolean("added"));
@@ -459,11 +467,7 @@ public class V2VoucherRepository {
                 insert.setObject(4, row.getResultUnitNr());
                 insert.setObject(5, row.getDebet());
                 insert.setObject(6, row.getCredit());
-                if (row.getLocalEditedDate() == null) {
-                    insert.setNull(7, Types.DATE);
-                } else {
-                    insert.setObject(7, java.sql.Date.valueOf(row.getLocalEditedDate()));
-                }
+                insert.setTimestamp(7, toTimestamp(row.getEditedDateTime()));
                 insert.setObject(8, row.getEditedSignature());
                 insert.setObject(9, row.isCrossed());
                 insert.setObject(10, row.isAdded());
@@ -479,6 +483,8 @@ public class V2VoucherRepository {
         if (date != null) {
             voucher.setLocalDate(date.toLocalDate());
         }
+        Timestamp rDate = resultSet.getTimestamp("rdate");
+        voucher.setRDate(rDate == null ? null : rDate.toLocalDateTime());
         voucher.setDescription(resultSet.getString("description"));
 
         Integer correctsId = (Integer) resultSet.getObject("corrects_id");
@@ -491,6 +497,10 @@ public class V2VoucherRepository {
         voucher.getRows().clear();
         voucher.getRows().addAll(getVoucherRowsV2(resultSet.getInt("id")));
         return voucher;
+    }
+
+    private static Timestamp toTimestamp(LocalDateTime dateTime) {
+        return dateTime == null ? null : Timestamp.valueOf(dateTime);
     }
 
     private RuntimeException handleFailure(String operation, SQLException cause) {

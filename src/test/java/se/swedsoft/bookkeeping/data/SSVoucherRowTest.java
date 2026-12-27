@@ -252,7 +252,7 @@ class SSVoucherRowTest {
 
         assertThat(row.isCrossed()).isTrue();
         assertThat(row.getEditedSignature()).isEqualTo("admin");
-        assertThat(row.getLocalEditedDate()).isNotNull();
+        assertThat(row.getEditedDateTime()).isNotNull();
     }
 
     @Test
@@ -263,7 +263,7 @@ class SSVoucherRowTest {
 
         assertThat(row.isAdded()).isTrue();
         assertThat(row.getEditedSignature()).isEqualTo("admin");
-        assertThat(row.getLocalEditedDate()).isNotNull();
+        assertThat(row.getEditedDateTime()).isNotNull();
     }
 
     // ---- toString ----

@@ -16,6 +16,7 @@ import se.swedsoft.bookkeeping.gui.util.dialogs.SSQueryDialog;
 import se.swedsoft.bookkeeping.gui.voucher.dialogs.SSAddAccountDialog;
 import se.swedsoft.bookkeeping.gui.voucher.dialogs.SSCopyReversedVoucherDialog;
 import se.swedsoft.bookkeeping.gui.voucher.panel.SSVoucherPanel;
+import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
@@ -24,6 +25,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.LocalDateTime;
 import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Optional;
@@ -248,25 +250,15 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
             return;
         }
 
-        SSVoucher iNew = new SSVoucher(iVoucher);
-
-        iNew.doAutoIncrecement();
-        if (iCopyReverse) {
-            SSVoucherMath.copyRows(iVoucher, iNew, iCopyReverse);
-        } else {
-            iNew.setVoucherRows(new LinkedList<>());
-        }
-
-        iNew.setLocalDate(SSVoucherMath.getNextVoucherLocalDate());
-        iNew.setDescription(
-                String.format(
-                        SSBundle.getBundle().getString("voucherframe.correctsdescription"),
-                        formatVoucherReference(iVoucher), iVoucher.getDescription()));
-        iNew.setCorrects(iVoucher);
+        SSVoucher iNew = createCorrectionVoucher(iVoucher, iCopyReverse);
 
         iPanel.setMarkRowButtonVisible(false);
         iPanel.setDeleteRowButtonVisible(true);
-        iPanel.setVoucher(iNew, false, false);
+        if (iCopyReverse) {
+            iPanel.setReversedCorrection(iNew);
+        } else {
+            iPanel.setVoucher(iNew, false, false);
+        }
 
         final SSVoucher iOriginal = iVoucher;
 
@@ -283,16 +275,12 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                             return;
                         }
 
-                        SSAccountingContext.addVoucher(iVoucher1, false);
+                        saveCorrectionVoucher(iOriginal, iVoucher1);
                         iPanel.markUsedTemplates();
                         if (iPanel.isStoreAsTemplate()) {
                             SSAccountingContext.addVoucherTemplate(new SSVoucherTemplate(iVoucher1));
                             iPanel.updateAccounts();
                         }
-
-                        iOriginal.setCorrectedBy(iVoucher1);
-
-                        SSAccountingContext.updateVoucher(iOriginal);
                         SSVoucherFrame.fireTableDataChanged();
                         iDialog.closeDialog();
 
@@ -337,17 +325,67 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
                 }
                 SSVoucher iVoucher = iPanel.getVoucher();
 
-                SSAccountingContext.addVoucher(iVoucher, false);
+                saveCorrectionVoucher(iOriginal, iVoucher);
                 iPanel.markUsedTemplates();
-
-                iOriginal.setCorrectedBy(iVoucher);
-                SSAccountingContext.updateVoucher(iVoucher);
                 SSVoucherFrame.fireTableDataChanged();
             }
         });
         iDialog.setSize(800, 600);
         iDialog.setLocationRelativeTo(iMainFrame);
         iDialog.setVisible();
+    }
+
+    /**
+     * Creates a correction voucher for the given voucher, without saving it.
+     *
+     * @param original the voucher to correct
+     * @param reversed true to copy the rows with reversed amounts, the date of the original and the login name as
+     *                 signature, false to start without rows
+     * @return the correction voucher
+     */
+    static SSVoucher createCorrectionVoucher(SSVoucher original, boolean reversed) {
+        SSVoucher correction = new SSVoucher(original);
+
+        correction.doAutoIncrecement();
+        if (reversed) {
+            SSVoucherMath.copyRows(original, correction, true);
+            LocalDateTime now = SSDateUtil.now();
+            String signature = System.getProperty("user.name");
+            for (SSVoucherRow row : correction.getRows()) {
+                row.setEditedDateTime(now);
+                row.setEditedSignature(signature);
+            }
+        } else {
+            correction.setVoucherRows(new LinkedList<>());
+            correction.setLocalDate(SSVoucherMath.getNextVoucherLocalDate());
+        }
+        correction.setDescription(
+                String.format(
+                        SSBundle.getBundle().getString("voucherframe.correctsdescription"),
+                        formatVoucherReference(original), original.getDescription()));
+        correction.setCorrects(original);
+        return correction;
+    }
+
+    /**
+     * Saves a new correction voucher and marks the original voucher as corrected by it. The voucher and its signed
+     * rows get the same timestamp.
+     *
+     * @param original the voucher being corrected
+     * @param correction the new voucher, created as a copy of the original
+     */
+    static void saveCorrectionVoucher(SSVoucher original, SSVoucher correction) {
+        LocalDateTime registered = SSDateUtil.now();
+        correction.setRDate(registered);
+        for (SSVoucherRow row : correction.getRows()) {
+            if (row.getEditedDateTime() != null) {
+                row.setEditedDateTime(registered);
+            }
+        }
+        SSAccountingContext.addVoucher(correction, false);
+
+        original.setCorrectedBy(correction);
+        SSAccountingContext.updateVoucher(original);
     }
 
     static String formatVoucherReference(SSVoucher voucher) {

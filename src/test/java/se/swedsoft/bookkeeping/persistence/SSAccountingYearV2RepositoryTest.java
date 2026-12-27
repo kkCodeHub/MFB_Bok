@@ -284,6 +284,39 @@ class SSAccountingYearV2RepositoryTest {
         Repositories.accountPlans().delete(planB);
     }
 
+    @Test
+    void cashIsStoredAndUpdated() throws Exception {
+        SSNewAccountingYear defaultYear = new SSNewAccountingYear();
+        defaultYear.setLocalFrom(LocalDate.of(2035, 1, 1));
+        defaultYear.setLocalTo(LocalDate.of(2035, 12, 31));
+        Repositories.accountingYears().add(defaultYear);
+        assertThat(Repositories.accountingYears().findById(defaultYear).orElseThrow().isCash()).isFalse();
+
+        SSNewAccountingYear cashYear = new SSNewAccountingYear();
+        cashYear.setLocalFrom(LocalDate.of(2036, 1, 1));
+        cashYear.setLocalTo(LocalDate.of(2036, 12, 31));
+        cashYear.setCash(true);
+        Repositories.accountingYears().add(cashYear);
+        SSNewAccountingYear stored = Repositories.accountingYears().findById(cashYear).orElseThrow();
+        assertThat(stored.isCash()).isTrue();
+        assertThat(new SSNewAccountingYear(stored).isCash()).isTrue();
+
+        stored.setCash(false);
+        Repositories.accountingYears().update(stored);
+        assertThat(Repositories.accountingYears().findById(cashYear).orElseThrow().isCash()).isFalse();
+
+        stored.setCash(true);
+        Repositories.accountingYears().update(stored);
+        assertThat(Repositories.accountingYears().findAll())
+                .filteredOn(SSNewAccountingYear::isCash)
+                .extracting(SSNewAccountingYear::getId)
+                .containsExactly(cashYear.getId());
+
+        deleteAccountingYear(defaultYear);
+        deleteAccountingYear(cashYear);
+        assertThat(Repositories.accountingYears().findById(cashYear)).isEmpty();
+    }
+
     private static SSMonth findMonth(SSNewAccountingYear year, int monthNumber) {
         return year.getBudget().getMonths().stream()
                 .filter(month -> month.getLocalFrom() != null && month.getLocalFrom().getMonthValue() == monthNumber)

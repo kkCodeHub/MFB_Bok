@@ -43,6 +43,8 @@ public class SSNewAccountingYear implements SSTableSearchable {
 
     private SSBudget iBudget;
 
+    private boolean iCash;
+
     // Hybrid Light: snapshot metadata for account plan (Release 1)
     private Integer iAccountPlanSchemaVersion;
     private String iAccountPlanCompressionFlag;
@@ -95,6 +97,7 @@ public class SSNewAccountingYear implements SSTableSearchable {
         iInBalance = pAccountingYear.iInBalance;
         iBudget = pAccountingYear.iBudget;
         iPlan = pAccountingYear.iPlan;
+        iCash = pAccountingYear.iCash;
         iAccountPlanSchemaVersion = pAccountingYear.iAccountPlanSchemaVersion;
         iAccountPlanCompressionFlag = pAccountingYear.iAccountPlanCompressionFlag;
         iAccountPlanChecksum = pAccountingYear.iAccountPlanChecksum;
@@ -145,6 +148,24 @@ public class SSNewAccountingYear implements SSTableSearchable {
      */
     public void setLocalTo(LocalDate pTo) {
         iTo = pTo;
+    }
+
+    /**
+     * Returns the flag stored in the column CASH.
+     *
+     * @return true if the flag is set
+     */
+    public boolean isCash() {
+        return iCash;
+    }
+
+    /**
+     * Sets the flag stored in the column CASH.
+     *
+     * @param pCash the new value of the flag
+     */
+    public void setCash(boolean pCash) {
+        iCash = pCash;
     }
 
     /**

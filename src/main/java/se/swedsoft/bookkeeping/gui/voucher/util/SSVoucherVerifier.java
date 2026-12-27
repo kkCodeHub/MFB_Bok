@@ -44,6 +44,8 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
 
     private OnUpdate iOnUpdate;
 
+    private boolean iReversedCorrection;
+
     /**
      *
      * @param pComponents
@@ -78,6 +80,16 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
      */
     public void setVoucher(SSVoucher pVoucher) {
         iVoucher = pVoucher;
+    }
+
+    /**
+     * Sets if the voucher is a reversed copy of the voucher it corrects. All rows must then have an edited date and
+     * a signature, but no project or result unit, since the rows are locked to those of the corrected voucher.
+     *
+     * @param pReversedCorrection true for a reversed correction voucher
+     */
+    public void setReversedCorrection(boolean pReversedCorrection) {
+        iReversedCorrection = pReversedCorrection;
     }
 
     /**
@@ -146,6 +158,16 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
                 // Raden saknar debit eller credit.
                 iError = bundle.getString("voucherframe.error.4");
                 return false;
+            }
+
+            if (iReversedCorrection) {
+                if (iRow.getEditedDateTime() == null || iRow.getEditedSignature() == null
+                        || iRow.getEditedSignature().isBlank()) {
+                    // Raden saknar datum eller signatur.
+                    iError = bundle.getString("voucherframe.error.11");
+                    return false;
+                }
+                continue;
             }
 
             if (iRow.getAccount().isProjectRequired() && iRow.getProject() == null) {

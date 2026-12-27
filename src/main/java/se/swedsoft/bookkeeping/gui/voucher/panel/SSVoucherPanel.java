@@ -29,6 +29,7 @@ import se.swedsoft.bookkeeping.gui.voucher.util.SSVoucherVerifier;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.SSVoucherTemplateFrame;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateTableModel;
 import se.swedsoft.bookkeeping.gui.vouchertemplate.util.SSVoucherTemplateToolTip;
+import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import javax.swing.*;
 import javax.swing.event.*;
@@ -40,6 +41,8 @@ import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -69,6 +72,8 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
     private final java.util.Set<String> iUsedTemplateNames = new java.util.LinkedHashSet<>();
     protected SSDateChooser iDate;
+
+    protected JTextField iRegistrationDate;
 
     protected JButton iMarkRowButton;
 
@@ -123,6 +128,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     private SSBigDecimalTextField SSBigDecimalTextField1;
     private SSButton iAddAccountButton;
     private boolean iDebetCreditCalculatorEnabled;
+    private boolean iReversedCorrection;
 
     /**
      *
@@ -201,6 +207,9 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
             iDate.setMinimumSize(new Dimension(150, iDate.getPreferredSize().height));
             iDate.setMaximumSize(new Dimension(150, iDate.getPreferredSize().height));
         }
+        iRegistrationDate.setPreferredSize(new Dimension(150, iRegistrationDate.getPreferredSize().height));
+        iRegistrationDate.setMinimumSize(iRegistrationDate.getPreferredSize());
+        iRegistrationDate.setMaximumSize(iRegistrationDate.getPreferredSize());
 
         // Event for selecting a template
         iDescription.addSelectionListener(new SSSelectionListener<>() {
@@ -237,6 +246,15 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         new SSTraversalAction(iTable) {
             @Override
             protected Point doTraversal(Point iPosition) {
+
+                if (iReversedCorrection) {
+                    // Only the signature can be edited, so continue in the same column
+                    if (iPosition.y + 1 >= iModel.getRowCount()) {
+                        iOkButton.requestFocus();
+                        return null;
+                    }
+                    return new Point(iPosition.x, iPosition.y + 1);
+                }
 
                 if (iPosition.x == 0) {
                     iPosition.x = iPosition.x + 2;
@@ -607,6 +625,18 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iSeries.setModel(model);
     }
 
+    /**
+     * Adds the series if it is no longer active, so that a correction voucher keeps the series of the original.
+     */
+    private void addSeriesIfMissing(String seriesCode) {
+        for (int index = 0; index < iSeries.getItemCount(); index++) {
+            if (iSeries.getItemAt(index).code.equalsIgnoreCase(seriesCode)) {
+                return;
+            }
+        }
+        iSeries.addItem(new SeriesOption(seriesCode, null));
+    }
+
     private void selectSeries(String seriesCode) {
         if (seriesCode == null || seriesCode.isEmpty()) {
             seriesCode = "A";
@@ -644,6 +674,33 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         }
     }
 
+    /**
+     * Shows a new correction voucher that is a reversed copy of the voucher it corrects. Everything except the
+     * signature of the rows is locked. Must be called at most once.
+     *
+     * @param pVoucher the correction voucher
+     */
+    public void setReversedCorrection(SSVoucher pVoucher) {
+        iReversedCorrection = true;
+        iVerifier.setReversedCorrection(true);
+
+        iModel.setReadOnlyMode(true);
+        iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_DATE, true);
+        iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_SIGNATURE, true);
+        // Store a signature being typed when the user goes directly to the OK button
+        iTable.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+
+        setVoucher(pVoucher, false, false);
+
+        iDescription.setEnabled(false);
+        // The delete key clears the text even when the field is not editable
+        iDescription.getComponent(0).setFocusable(false);
+        iDate.setEnabled(false);
+        iStoreAsTemplate.setEnabled(false);
+        iAddAccountButton.setEnabled(false);
+        iDeleteRowButton.setEnabled(false);
+    }
+
     public void setVoucher(SSVoucher pVoucher, boolean iEditing, boolean repop) {
         iVoucher = pVoucher;
 
@@ -652,7 +709,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
                 iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_DATE, true);
                 iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_SIGNATURE, true);
             }
-        } else {
+        } else if (!iReversedCorrection) {
             iModel.removeColumn(SSVoucherRowTableModel.COLUMN_EDITED_DATE);
             iModel.removeColumn(SSVoucherRowTableModel.COLUMN_EDITED_SIGNATURE);
         }
@@ -664,7 +721,10 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         applyRequiredFieldPainter();
 
         populateSeriesOptions();
-        iSeries.setEnabled(!iEditing);
+        if (iReversedCorrection) {
+            addSeriesIfMissing(pVoucher.getSeries());
+        }
+        iSeries.setEnabled(!iEditing && !iReversedCorrection);
         if (iEditing) {
             selectSeries(pVoucher.getSeries());
             iNumber.setValue(pVoucher.getNumber());
@@ -678,6 +738,8 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
         iDescription.setText(pVoucher.getDescription());
         iDate.setLocalDate(pVoucher.getLocalDate());
+        // A new voucher gets its registration timestamp when it is saved
+        iRegistrationDate.setText(formatRegistrationDate(iEditing ? pVoucher.getRDate() : SSDateUtil.now()));
         iStoreAsTemplate.setSelected(false);
 
         iVerifier.setVoucher(iVoucher);
@@ -686,6 +748,10 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         if (iEditing) {
             iReopenDialog.setSelected(false);
         }
+    }
+
+    private static String formatRegistrationDate(LocalDateTime registered) {
+        return registered == null ? "" : DateTimeFormatter.ISO_LOCAL_DATE.format(registered);
     }
 
     /**
@@ -908,7 +974,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
                 iExistingPainter.update(iPaintedTable, iComponent, iRow, iCol, iSelected, iEditable);
             }
 
-            if (iSelected || iVoucher == null) {
+            if (iSelected || iVoucher == null || iReversedCorrection) {
                 return;
             }
 
@@ -979,6 +1045,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         sb.append(", iNumber=").append(iNumber);
         sb.append(", iOkButton=").append(iOkButton);
         sb.append(", iPanel=").append(iPanel);
+        sb.append(", iRegistrationDate=").append(iRegistrationDate);
         sb.append(", iReopenDialog=").append(iReopenDialog);
         sb.append(", iSaldo=").append(iSaldo);
         sb.append(", iStoreAsTemplate=").append(iStoreAsTemplate);

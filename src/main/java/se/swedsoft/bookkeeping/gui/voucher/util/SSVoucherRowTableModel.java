@@ -58,7 +58,7 @@ public class SSVoucherRowTableModel extends SSEditableTableModel<SSVoucherRow> {
 
         if (iReadOnlyCount > 0 && getEditObject() != null) {
             getEditObject().setAdded(null);
-            getEditObject().setLocalEditedDate(SSDateUtil.today());
+            getEditObject().setEditedDateTime(SSDateUtil.now());
         }
         return new SSVoucherRow();
     }
@@ -349,7 +349,7 @@ public class SSVoucherRowTableModel extends SSEditableTableModel<SSVoucherRow> {
             SSBundle.getBundle().getString("voucherrowtable.column.7")) {
         @Override
         public Object getValue(SSVoucherRow iVoucherRow) {
-            return SSDateUtil.toDate(iVoucherRow.getLocalEditedDate());
+            return SSDateUtil.toDate(iVoucherRow.getEditedDateTime());
         }
 
         @Override

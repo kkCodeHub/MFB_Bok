@@ -10,6 +10,7 @@ import se.swedsoft.bookkeeping.gui.util.table.SSTableSearchable;
 import java.math.BigDecimal;
 import java.text.DateFormat;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -27,6 +28,8 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     private int iNumber;
 
     private LocalDate iDate;
+
+    private LocalDateTime iRDate;
 
     private String iSeries;
 
@@ -85,6 +88,7 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     public void copyFrom(SSVoucher pVoucher) {
         iNumber = pVoucher.iNumber;
         iDate = pVoucher.iDate;
+        iRDate = pVoucher.iRDate;
         iSeries = pVoucher.iSeries;
         iDescription = pVoucher.iDescription;
         iCorrects = pVoucher.iCorrects;
@@ -169,6 +173,24 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
      */
     public void setLocalDate(LocalDate date) {
         iDate = date;
+    }
+
+    /**
+     * Returns the registration timestamp, stored in the column RDATE.
+     *
+     * @return the timestamp, or null if not set
+     */
+    public LocalDateTime getRDate() {
+        return iRDate;
+    }
+
+    /**
+     * Sets the registration timestamp, stored in the column RDATE.
+     *
+     * @param rDate the timestamp, or null to let the repository set it when a new voucher is saved
+     */
+    public void setRDate(LocalDateTime rDate) {
+        iRDate = rDate;
     }
 
     // //////////////////////////////////////////////////////////////////

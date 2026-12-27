@@ -20,7 +20,7 @@ error handling, Javadoc, UI conventions, testing patterns and best practices.
 - `mvn clean compile`                    Clean and compile sources without tests
 
 ### Run Locally
-- `java -jar target/fribok-<version>-jar-with-dependencies.jar`
+- `java -jar target/mfb_bok-<version>-jar-with-dependencies.jar`
 
 ## Lint & Static Analysis
 - `mvn checkstyle:check`                  Enforce Checkstyle rules
