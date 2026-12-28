@@ -10,7 +10,11 @@ import se.swedsoft.bookkeeping.gui.util.table.model.SSTableModel;
 import javax.swing.*;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
+import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.EventObject;
@@ -47,6 +51,9 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
 
     // Allow to select values not in the dropdown
     private boolean iAllowCustomValues;
+
+    // Use the textfield only, without the dropdown
+    private boolean iTextOnly;
 
     // The selected value
     private T       iSelected;
@@ -155,8 +162,8 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
                 new KeyAdapter() {
             @Override
             public void keyReleased(KeyEvent e) {
-                // Dont do anything if disabled
-                if (!isEnabled()) {
+                // Dont do anything if disabled or without dropdown
+                if (!isEnabled() || iTextOnly) {
                     return;
                 }
 
@@ -337,6 +344,45 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
             iTextField.setForeground(iSelected == null ? Color.RED : Color.BLACK);
         }
 
+    }
+
+    /**
+     * Turns off the dropdown, so that this works as an ordinary textfield. Can not be undone.
+     */
+    public void setTextOnly() {
+        iTextOnly = true;
+        iAllowCustomValues = true;
+        iDropdownButton.setEnabled(false);
+
+        // Without these the textfield uses its default actions, such as deleting one character
+        for (int iKeyCode : new int[] {KeyEvent.VK_DELETE, KeyEvent.VK_ENTER, KeyEvent.VK_UP, KeyEvent.VK_DOWN}) {
+            iTextField.getInputMap(WHEN_FOCUSED).remove(KeyStroke.getKeyStroke(iKeyCode, 0));
+        }
+    }
+
+    /**
+     * Limits the length of the text. A text that does not fit, typed, pasted or selected, is shortened.
+     *
+     * @param pMaxLength the max number of characters
+     */
+    public void setMaxTextLength(int pMaxLength) {
+        ((AbstractDocument) iTextField.getDocument()).setDocumentFilter(new DocumentFilter() {
+            @Override
+            public void insertString(FilterBypass pBypass, int pOffset, String pText, AttributeSet pAttributes)
+                    throws BadLocationException {
+                replace(pBypass, pOffset, 0, pText, pAttributes);
+            }
+
+            @Override
+            public void replace(FilterBypass pBypass, int pOffset, int pLength, String pText,
+                    AttributeSet pAttributes) throws BadLocationException {
+                String iText = pText == null ? "" : pText;
+                int iAvailable = Math.max(0, pMaxLength - pBypass.getDocument().getLength() + pLength);
+
+                super.replace(pBypass, pOffset, pLength,
+                        iText.substring(0, Math.min(iText.length(), iAvailable)), pAttributes);
+            }
+        });
     }
 
     /**
@@ -586,7 +632,7 @@ public class SSTableComboBox<T extends SSTableSearchable> extends JPanel {
     @Override
     public void setEnabled(boolean enabled) {
         iTextField.setEditable(enabled);
-        iDropdownButton.setEnabled(enabled);
+        iDropdownButton.setEnabled(enabled && !iTextOnly);
 
         super.setEnabled(enabled);
     }

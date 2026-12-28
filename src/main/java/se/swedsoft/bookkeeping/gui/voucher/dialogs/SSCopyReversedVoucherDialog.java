@@ -44,6 +44,20 @@ public class SSCopyReversedVoucherDialog extends SSDialog {
     }
 
     /**
+     * Shows the voucher to change. A voucher with edited description and date can only be changed with reversed
+     * amounts, so the choice is then locked.
+     *
+     * @param pVoucher the voucher to change
+     */
+    void setVoucher(SSVoucher pVoucher) {
+        iVerificationName.setText(pVoucher.getCurrentDescription());
+        if (pVoucher.isEdited()) {
+            iCopyReverse.setSelected(true);
+            iCopyReverse.setEnabled(false);
+        }
+    }
+
+    /**
      *
      */
     public boolean getCopyInverse() {
@@ -58,7 +72,7 @@ public class SSCopyReversedVoucherDialog extends SSDialog {
     public static Boolean showDialog(final SSMainFrame iMainFrame, SSVoucher iVoucher) {
         SSCopyReversedVoucherDialog iDialog = new SSCopyReversedVoucherDialog(iMainFrame);
 
-        iDialog.iVerificationName.setText(iVoucher.getDescription());
+        iDialog.setVoucher(iVoucher);
 
         iDialog.setLocationRelativeTo(iMainFrame);
 

@@ -41,6 +41,7 @@ import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.text.ParseException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -51,12 +52,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 /**
  * Date: 2006-feb-03
  * Time: 14:01:30
  */
 public class SSVoucherPanel implements TableModelListener, ListSelectionListener {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SSVoucherPanel.class);
 
     private JPanel iPanel;
 
@@ -129,6 +135,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     private SSButton iAddAccountButton;
     private boolean iDebetCreditCalculatorEnabled;
     private boolean iReversedCorrection;
+    private boolean iRowsLocked;
 
     /**
      *
@@ -188,6 +195,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iDescription.setModel(SSVoucherTemplateTableModel.getDropDownModel());
         iDescription.setSearchColumns(0);
         iDescription.setAllowCustomValues(true);
+        iDescription.setMaxTextLength(SSVoucher.DESCRIPTION_MAX_LENGTH);
         SSVoucherTemplateToolTip.install(iDescription.getTable(), () -> iDescription.getModel());
 
         if (iSeries != null) {
@@ -247,8 +255,8 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
             @Override
             protected Point doTraversal(Point iPosition) {
 
-                if (iReversedCorrection) {
-                    // Only the signature can be edited, so continue in the same column
+                if (iReversedCorrection || iRowsLocked) {
+                    // At most the signature can be edited, so continue in the same column
                     if (iPosition.y + 1 >= iModel.getRowCount()) {
                         iOkButton.requestFocus();
                         return null;
@@ -446,8 +454,11 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iReopenDialog.addChangeListener(
                 e -> {
 
-                        SSConfig.getInstance().set("reopen_voucher_dialog",
-                                iReopenDialog.isSelected());
+                        // Keep the choice of the user when the checkbox is locked
+                        if (iReopenDialog.isEnabled()) {
+                            SSConfig.getInstance().set("reopen_voucher_dialog",
+                                    iReopenDialog.isSelected());
+                        }
 
                     });
 
@@ -692,13 +703,113 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
         setVoucher(pVoucher, false, false);
 
+        lockDescriptionAndDate();
+        iStoreAsTemplate.setEnabled(false);
+        iAddAccountButton.setEnabled(false);
+        iDeleteRowButton.setEnabled(false);
+    }
+
+    /**
+     * Shows a registered voucher where only the description and date can be changed. The panel works on a copy, so
+     * the given voucher is not changed. Must be called at most once.
+     *
+     * @param pVoucher the registered voucher
+     */
+    public void setDescriptionAndDateEditing(SSVoucher pVoucher) {
+        lockRows();
+        setVoucher(new SSVoucher(pVoucher), true, false);
+        iRegistrationDate.setText(formatRegistrationDate(SSDateUtil.now()));
+
+        iDescription.setTextOnly();
+        iDescription.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                descriptionChanged();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                descriptionChanged();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                descriptionChanged();
+            }
+        });
+
+        iDate.addChangeListener(iVerifier);
+        // A typed date is not stored until the field loses focus, which requires that the OK button is enabled
+        JFormattedTextField iDateField = getDateField();
+        String iOriginalDate = iDateField.getText();
+        iDateField.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                if (!iOriginalDate.equals(iDateField.getText())) {
+                    iVerifier.setChanged();
+                }
+            }
+        });
+
+        iVerifier.setOriginal(pVoucher);
+        iVerifier.update();
+    }
+
+    /**
+     * Shows a registered voucher with the description and date that apply now, without letting anything be changed.
+     * Must be called at most once.
+     *
+     * @param pVoucher the registered voucher
+     */
+    public void setReadOnlyVoucher(SSVoucher pVoucher) {
+        SSVoucher iShown = new SSVoucher(pVoucher);
+        iShown.setDescription(pVoucher.getCurrentDescription());
+        iShown.setLocalDate(pVoucher.getCurrentLocalDate());
+        if (pVoucher.isEdited()) {
+            iShown.setRDate(pVoucher.getEditedRDate());
+        }
+
+        iVerifier.setReadOnly(true);
+        lockRows();
+        setVoucher(iShown, true, false);
+        lockDescriptionAndDate();
+    }
+
+    /**
+     * Stores a date that is typed but not yet confirmed. The last valid date is kept if the text is not a date.
+     */
+    public void commitDate() {
+        try {
+            getDateField().commitEdit();
+        } catch (ParseException e) {
+            LOG.debug("The typed date is not valid", e);
+        }
+    }
+
+    private JFormattedTextField getDateField() {
+        return ((JSpinner.DateEditor) iDate.getEditor()).getTextField();
+    }
+
+    private void descriptionChanged() {
+        iVoucher.setDescription(iDescription.getText());
+        iVerifier.update();
+    }
+
+    private void lockDescriptionAndDate() {
         iDescription.setEnabled(false);
         // The delete key clears the text even when the field is not editable
         iDescription.getComponent(0).setFocusable(false);
         iDate.setEnabled(false);
+    }
+
+    private void lockRows() {
+        iRowsLocked = true;
+        iModel.setReadOnlyMode(true);
         iStoreAsTemplate.setEnabled(false);
         iAddAccountButton.setEnabled(false);
+        iMarkRowButton.setEnabled(false);
         iDeleteRowButton.setEnabled(false);
+        iReopenDialog.setEnabled(false);
     }
 
     public void setVoucher(SSVoucher pVoucher, boolean iEditing, boolean repop) {
@@ -707,7 +818,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         if (iEditing) {
             if (!repop) {
                 iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_DATE, true);
-                iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_SIGNATURE, true);
+                iModel.addColumn(SSVoucherRowTableModel.COLUMN_EDITED_SIGNATURE, !iRowsLocked);
             }
         } else if (!iReversedCorrection) {
             iModel.removeColumn(SSVoucherRowTableModel.COLUMN_EDITED_DATE);
@@ -721,7 +832,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         applyRequiredFieldPainter();
 
         populateSeriesOptions();
-        if (iReversedCorrection) {
+        if (iReversedCorrection || iRowsLocked) {
             addSeriesIfMissing(pVoucher.getSeries());
         }
         iSeries.setEnabled(!iEditing && !iReversedCorrection);
@@ -919,7 +1030,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     public void valueChanged(ListSelectionEvent e) {
         SSVoucherRow iSelected = iModel.getSelectedRow(iTable);
 
-        if (iSelected == null) {
+        if (iSelected == null || iRowsLocked) {
             iMarkRowButton.setEnabled(false);
             iDeleteRowButton.setEnabled(false);
 
@@ -974,7 +1085,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
                 iExistingPainter.update(iPaintedTable, iComponent, iRow, iCol, iSelected, iEditable);
             }
 
-            if (iSelected || iVoucher == null || iReversedCorrection) {
+            if (iSelected || iVoucher == null || iReversedCorrection || iRowsLocked) {
                 return;
             }
 

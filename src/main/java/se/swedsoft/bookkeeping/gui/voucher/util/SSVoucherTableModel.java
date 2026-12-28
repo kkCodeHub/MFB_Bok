@@ -126,7 +126,7 @@ public class SSVoucherTableModel extends SSTableModel<SSVoucher> {
             SSBundle.getBundle().getString("vouchertable.column.2")) {
         @Override
         public Object getValue(SSVoucher iVoucher) {
-            return SSDateUtil.toDate(iVoucher.getLocalDate());
+            return SSDateUtil.toDate(iVoucher.getCurrentLocalDate());
         }
 
         @Override
@@ -153,7 +153,7 @@ public class SSVoucherTableModel extends SSTableModel<SSVoucher> {
             SSBundle.getBundle().getString("vouchertable.column.3")) {
         @Override
         public Object getValue(SSVoucher iVoucher) {
-            return iVoucher.getDescription();
+            return iVoucher.getCurrentDescription();
         }
 
         @Override

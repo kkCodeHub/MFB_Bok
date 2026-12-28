@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,6 +78,51 @@ class SSVoucherTest {
         v.setDescription("Test voucher");
 
         assertThat(v.getDescription()).isEqualTo("Test voucher");
+    }
+
+    @Test
+    void descriptionsAreShortenedToMaxLength() {
+        SSVoucher v = newVoucher(1);
+        String max = "x".repeat(SSVoucher.DESCRIPTION_MAX_LENGTH);
+        v.setDescription(max + "y");
+        v.setEditedDescription(max + "y");
+
+        assertThat(v.getDescription()).isEqualTo(max);
+        assertThat(v.getEditedDescription()).isEqualTo(max);
+    }
+
+    // ---- getCurrentDescription / getCurrentLocalDate ----
+
+    @Test
+    void currentValuesAreEditedValuesOnlyWhenEdited() {
+        SSVoucher v = newVoucher(1);
+        v.setDescription("Original");
+        v.setEditedDescription("Edited");
+        v.setEditedLocalDate(LocalDate.of(2024, 3, 11));
+
+        assertThat(v.getCurrentDescription()).isEqualTo("Original");
+        assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(1970, 1, 1));
+
+        v.setEdited(true);
+
+        assertThat(v.getCurrentDescription()).isEqualTo("Edited");
+        assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(2024, 3, 11));
+    }
+
+    // ---- hasSameDescriptionAndDate ----
+
+    @Test
+    void hasSameDescriptionAndDateDetectsChangeOfEither() {
+        SSVoucher original = newVoucher(1);
+        original.setDescription("Original");
+        SSVoucher otherDescription = new SSVoucher(original);
+        otherDescription.setDescription("Changed");
+        SSVoucher otherDate = new SSVoucher(original);
+        otherDate.setLocalDate(LocalDate.of(2024, 3, 11));
+
+        assertThat(new SSVoucher(original).hasSameDescriptionAndDate(original)).isTrue();
+        assertThat(otherDescription.hasSameDescriptionAndDate(original)).isFalse();
+        assertThat(otherDate.hasSameDescriptionAndDate(original)).isFalse();
     }
 
     // ---- setSeries / getSeries ----
@@ -230,6 +276,26 @@ class SSVoucherTest {
         assertThat(copy.getSeries()).isEqualTo("C");
         assertThat(copy.getDescription()).isEqualTo("Original");
         assertThat(copy.getLocalDate()).isEqualTo(date);
+    }
+
+    @Test
+    void copyFromCopiesSignatureAndEditedFields() {
+        SSVoucher original = newVoucher(7);
+        original.setSignature("AB");
+        original.setEditedDescription("Edited");
+        original.setEditedLocalDate(LocalDate.of(2024, 3, 11));
+        original.setEditedRDate(LocalDateTime.of(2024, 3, 12, 8, 30));
+        original.setEditedSignature("CD");
+        original.setEdited(true);
+
+        SSVoucher copy = new SSVoucher(original);
+
+        assertThat(copy.getSignature()).isEqualTo("AB");
+        assertThat(copy.getEditedDescription()).isEqualTo("Edited");
+        assertThat(copy.getEditedLocalDate()).isEqualTo(LocalDate.of(2024, 3, 11));
+        assertThat(copy.getEditedRDate()).isEqualTo(LocalDateTime.of(2024, 3, 12, 8, 30));
+        assertThat(copy.getEditedSignature()).isEqualTo("CD");
+        assertThat(copy.isEdited()).isTrue();
     }
 
     @Test

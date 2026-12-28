@@ -200,6 +200,74 @@ class SSVoucherV2RepositoryTest {
         Repositories.vouchers().delete(stored);
     }
 
+    @Test
+    void signatureAndEditedFieldsAreStoredUpdatedAndCleared() {
+        String maxDescription = "x".repeat(100);
+        String maxSignature = "s".repeat(20);
+        LocalDateTime editedRDate = LocalDateTime.of(2026, 6, 17, 9, 15, 30);
+        SSVoucher voucher = new SSVoucher(61005);
+        voucher.setSeries("E");
+        voucher.setLocalDate(LocalDate.of(2026, 6, 15));
+        voucher.setDescription(maxDescription + " too long");
+        voucher.setSignature(maxSignature);
+
+        Repositories.vouchers().add(voucher);
+        SSVoucher stored = Repositories.vouchers().findBySeriesAndNumber(year, "E", 61005).orElseThrow();
+        assertThat(stored.getDescription()).isEqualTo(maxDescription);
+        assertThat(stored.getSignature()).isEqualTo(maxSignature);
+        assertNoEditedFields(stored);
+
+        stored.setSignature("AB");
+        stored.setEditedDescription(maxDescription);
+        stored.setEditedLocalDate(LocalDate.of(2026, 6, 16));
+        stored.setEditedRDate(editedRDate);
+        stored.setEditedSignature(maxSignature);
+        stored.setEdited(true);
+        Repositories.vouchers().update(stored);
+
+        SSVoucher byYear = Repositories.vouchers().findByYear(year).stream()
+                .filter(v -> v.getNumber() == 61005).findFirst().orElseThrow();
+        for (SSVoucher updated : List.of(byYear, Repositories.vouchers().findByNumber(year, 61005).orElseThrow())) {
+            assertThat(updated.getSignature()).isEqualTo("AB");
+            assertThat(updated.getEditedDescription()).isEqualTo(maxDescription);
+            assertThat(updated.getEditedLocalDate()).isEqualTo(LocalDate.of(2026, 6, 16));
+            assertThat(updated.getEditedRDate()).isEqualTo(editedRDate);
+            assertThat(updated.getEditedSignature()).isEqualTo(maxSignature);
+            assertThat(updated.isEdited()).isTrue();
+        }
+
+        // Adding a voucher must store the edited fields as well
+        Repositories.vouchers().delete(stored);
+        Repositories.vouchers().add(stored);
+        SSVoucher added = Repositories.vouchers().findBySeriesAndNumber(year, "E", 61005).orElseThrow();
+        assertThat(added.getEditedDescription()).isEqualTo(maxDescription);
+        assertThat(added.getEditedLocalDate()).isEqualTo(LocalDate.of(2026, 6, 16));
+        assertThat(added.getEditedRDate()).isEqualTo(editedRDate);
+        assertThat(added.getEditedSignature()).isEqualTo(maxSignature);
+        assertThat(added.isEdited()).isTrue();
+
+        added.setSignature(null);
+        added.setEditedDescription(null);
+        added.setEditedLocalDate(null);
+        added.setEditedRDate(null);
+        added.setEditedSignature(null);
+        added.setEdited(false);
+        Repositories.vouchers().update(added);
+        SSVoucher cleared = Repositories.vouchers().findBySeriesAndNumber(year, "E", 61005).orElseThrow();
+        assertThat(cleared.getSignature()).isNull();
+        assertNoEditedFields(cleared);
+
+        Repositories.vouchers().delete(cleared);
+    }
+
+    private static void assertNoEditedFields(SSVoucher voucher) {
+        assertThat(voucher.getEditedDescription()).isNull();
+        assertThat(voucher.getEditedLocalDate()).isNull();
+        assertThat(voucher.getEditedRDate()).isNull();
+        assertThat(voucher.getEditedSignature()).isNull();
+        assertThat(voucher.isEdited()).isFalse();
+    }
+
     private static SSVoucherRow voucherRow(int accountNumber, BigDecimal debet, BigDecimal credit) {
         SSVoucherRow row = new SSVoucherRow();
         row.setAccountNr(accountNumber);

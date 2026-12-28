@@ -26,7 +26,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDateTime;
-import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -141,6 +140,11 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
      * @param pModel
      */
     public static void editDialog(final SSMainFrame iMainFrame, SSVoucher iVoucher, final AbstractTableModel pModel) {
+        if (iVoucher.isEdited()) {
+            // Can only be changed by a correction voucher with reversed amounts
+            viewDialog(iMainFrame, iVoucher);
+            return;
+        }
         final SSDialog       iDialog = new SSDialog(iMainFrame,
                 SSBundle.getBundle().getString("voucherframe.edit.title"));
         final SSVoucherPanel iPanel = new SSVoucherPanel(iDialog);
@@ -234,11 +238,6 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
      * @param pModel
      */
     public static void copyDialog(final SSMainFrame iMainFrame, SSVoucher iVoucher, final AbstractTableModel pModel) {
-        final SSDialog       iDialog = new SSDialog(iMainFrame,
-                SSBundle.getBundle().getString("voucherframe.copy.title"));
-        final SSVoucherPanel iPanel = new SSVoucherPanel(iDialog);
-        iPanel.setDebetCreditCalculatorEnabled(true);
-
         if (iVoucher.getCorrectedBy() != null) {
             SSInformationDialog.showDialog(iMainFrame, "voucherframe.alreadyedited",
                     formatVoucherReference(iVoucher));
@@ -250,15 +249,18 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
             return;
         }
 
-        SSVoucher iNew = createCorrectionVoucher(iVoucher, iCopyReverse);
+        if (!iCopyReverse) {
+            editDescriptionAndDateDialog(iMainFrame, iVoucher);
+            return;
+        }
 
+        final SSDialog       iDialog = new SSDialog(iMainFrame,
+                SSBundle.getBundle().getString("voucherframe.copy.title"));
+        final SSVoucherPanel iPanel = new SSVoucherPanel(iDialog);
+        iPanel.setDebetCreditCalculatorEnabled(true);
         iPanel.setMarkRowButtonVisible(false);
         iPanel.setDeleteRowButtonVisible(true);
-        if (iCopyReverse) {
-            iPanel.setReversedCorrection(iNew);
-        } else {
-            iPanel.setVoucher(iNew, false, false);
-        }
+        iPanel.setReversedCorrection(createCorrectionVoucher(iVoucher));
 
         final SSVoucher iOriginal = iVoucher;
 
@@ -336,34 +338,143 @@ public class SSVoucherDialog {    private static final Logger LOG = LoggerFactor
     }
 
     /**
-     * Creates a correction voucher for the given voucher, without saving it.
+     * Shows a registered voucher without letting anything be changed.
+     */
+    private static void viewDialog(final SSMainFrame iMainFrame, SSVoucher iVoucher) {
+        final SSDialog       iDialog = new SSDialog(iMainFrame,
+                SSBundle.getBundle().getString("voucherframe.view.title"));
+        final SSVoucherPanel iPanel = new SSVoucherPanel(iDialog);
+
+        iPanel.setReadOnlyVoucher(iVoucher);
+        iPanel.addCancelAction(e -> iDialog.closeDialog());
+
+        iDialog.add(iPanel.getPanel(), BorderLayout.CENTER);
+        iDialog.setSize(800, 600);
+        iDialog.setLocationRelativeTo(iMainFrame);
+        iDialog.setVisible();
+    }
+
+    /**
+     * Lets the user change the description and date of a registered voucher, without creating a new voucher.
+     */
+    private static void editDescriptionAndDateDialog(final SSMainFrame iMainFrame, final SSVoucher iVoucher) {
+        final SSDialog       iDialog = new SSDialog(iMainFrame,
+                SSBundle.getBundle().getString("voucherframe.copy.title"));
+        final SSVoucherPanel iPanel = new SSVoucherPanel(iDialog);
+
+        iPanel.setMarkRowButtonVisible(false);
+        iPanel.setDeleteRowButtonVisible(true);
+        iPanel.setDescriptionAndDateEditing(iVoucher);
+
+        iPanel.addOkAction(e -> {
+            if (registerDescriptionAndDate(iMainFrame, iDialog, iPanel)) {
+                iDialog.closeDialog();
+            }
+        });
+        iPanel.addCancelAction(e -> iDialog.closeDialog());
+
+        iDialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                iPanel.commitDate();
+                if (!iPanel.isValid() || iPanel.getVoucher().hasSameDescriptionAndDate(iVoucher)
+                        || SSQueryDialog.showDialog(iMainFrame, SSBundle.getBundle(),
+                        "voucherframe.saveonclose") != JOptionPane.OK_OPTION) {
+                    return;
+                }
+                registerDescriptionAndDate(iMainFrame, iDialog, iPanel);
+            }
+        });
+
+        iDialog.add(iPanel.getPanel(), BorderLayout.CENTER);
+        iDialog.setSize(800, 600);
+        iDialog.setLocationRelativeTo(iMainFrame);
+        iDialog.setVisible();
+    }
+
+    /**
+     * Registers the changed description and date if they differ from the stored ones, otherwise tells the user why not.
+     *
+     * @return true if the dialog is to be closed
+     */
+    private static boolean registerDescriptionAndDate(SSMainFrame iMainFrame, SSDialog iDialog, SSVoucherPanel iPanel) {
+        iPanel.commitDate();
+        if (!iPanel.getDate().isInCurrentAccountYear()) {
+            new SSErrorDialog(new JFrame(), "voucherpanel.badyear");
+            return false;
+        }
+
+        SSVoucher iChanged = iPanel.getVoucher();
+        SSVoucher iStored = SSAccountingContext.getVoucher(iChanged).orElse(null);
+        if (iStored == null) {
+            new SSErrorDialog(iMainFrame, "voucherframe.vouchergone", formatVoucherReference(iChanged));
+            return true;
+        }
+        if (iStored.isEdited() || iStored.getCorrectedBy() != null) {
+            // Changed by another user while the dialog was open
+            new SSInformationDialog(iDialog, "voucherframe.alreadyedited", formatVoucherReference(iStored));
+            return true;
+        }
+        if (iStored.hasSameDescriptionAndDate(iChanged)) {
+            new SSInformationDialog(iDialog, "voucherframe.nochange");
+            return false;
+        }
+
+        saveDescriptionAndDate(iStored, iChanged);
+        SSVoucherFrame.updateEditedVoucher(iStored, SSAccountingContext.getVoucher(iStored).orElse(iStored));
+        return true;
+    }
+
+    /**
+     * Saves a changed description and date in the edited columns of a voucher and marks it as edited. The original
+     * description, date and registration timestamp are kept.
+     *
+     * @param stored the voucher as it is stored
+     * @param changed a copy of the voucher with the changed description and date
+     */
+    static void saveDescriptionAndDate(SSVoucher stored, SSVoucher changed) {
+        String signature = System.getProperty("user.name", "");
+
+        stored.setEditedDescription(changed.getDescription());
+        stored.setEditedLocalDate(changed.getLocalDate());
+        stored.setEditedRDate(SSDateUtil.now());
+        stored.setEditedSignature(
+                signature.substring(0, Math.min(signature.length(), SSVoucher.SIGNATURE_MAX_LENGTH)));
+        stored.setEdited(true);
+        SSAccountingContext.updateVoucher(stored);
+    }
+
+    /**
+     * Creates a correction voucher for the given voucher, without saving it. The rows are copied with reversed
+     * amounts and the login name as signature, and the date is the one that applies now for the original.
      *
      * @param original the voucher to correct
-     * @param reversed true to copy the rows with reversed amounts, the date of the original and the login name as
-     *                 signature, false to start without rows
      * @return the correction voucher
      */
-    static SSVoucher createCorrectionVoucher(SSVoucher original, boolean reversed) {
+    static SSVoucher createCorrectionVoucher(SSVoucher original) {
         SSVoucher correction = new SSVoucher(original);
 
         correction.doAutoIncrecement();
-        if (reversed) {
-            SSVoucherMath.copyRows(original, correction, true);
-            LocalDateTime now = SSDateUtil.now();
-            String signature = System.getProperty("user.name");
-            for (SSVoucherRow row : correction.getRows()) {
-                row.setEditedDateTime(now);
-                row.setEditedSignature(signature);
-            }
-        } else {
-            correction.setVoucherRows(new LinkedList<>());
-            correction.setLocalDate(SSVoucherMath.getNextVoucherLocalDate());
+        SSVoucherMath.copyRows(original, correction, true);
+        LocalDateTime now = SSDateUtil.now();
+        String signature = System.getProperty("user.name");
+        for (SSVoucherRow row : correction.getRows()) {
+            row.setEditedDateTime(now);
+            row.setEditedSignature(signature);
         }
+        correction.setLocalDate(original.getCurrentLocalDate());
         correction.setDescription(
                 String.format(
                         SSBundle.getBundle().getString("voucherframe.correctsdescription"),
-                        formatVoucherReference(original), original.getDescription()));
+                        formatVoucherReference(original), original.getCurrentDescription()));
         correction.setCorrects(original);
+        // These belong to the original voucher
+        correction.setSignature(null);
+        correction.setEditedDescription(null);
+        correction.setEditedLocalDate(null);
+        correction.setEditedRDate(null);
+        correction.setEditedSignature(null);
+        correction.setEdited(false);
         return correction;
     }
 

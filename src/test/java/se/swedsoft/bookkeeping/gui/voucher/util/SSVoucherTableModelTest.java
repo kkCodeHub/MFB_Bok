@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 import se.swedsoft.bookkeeping.data.SSAccount;
 import se.swedsoft.bookkeeping.data.SSVoucher;
 import se.swedsoft.bookkeeping.data.SSVoucherRow;
+import se.swedsoft.bookkeeping.util.SSDateUtil;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +35,26 @@ class SSVoucherTableModelTest {
         assertThat(model.getValueAt(0, 1)).isEqualTo(10);
         assertThat(SSVoucherTableModel.COLUMN_SERIES.getDefaultWidth())
                 .isEqualTo(SSVoucherTableModel.COLUMN_NUMBER.getDefaultWidth());
+    }
+
+    @Test
+    void editedDescriptionAndDateAreShownOnlyWhenVoucherIsEdited() {
+        SSVoucher voucher = new SSVoucher(10);
+        voucher.setDescription("Original");
+        voucher.setLocalDate(LocalDate.of(2026, 1, 15));
+        voucher.setEditedDescription("Edited");
+        voucher.setEditedLocalDate(LocalDate.of(2026, 2, 16));
+        SSVoucherTableModel model = new SSVoucherTableModel(List.of(voucher));
+        model.addColumn(SSVoucherTableModel.COLUMN_DATE);
+        model.addColumn(SSVoucherTableModel.COLUMN_DESCRIPTION);
+
+        assertThat(model.getValueAt(0, 0)).isEqualTo(SSDateUtil.toDate(LocalDate.of(2026, 1, 15)));
+        assertThat(model.getValueAt(0, 1)).isEqualTo("Original");
+
+        voucher.setEdited(true);
+
+        assertThat(model.getValueAt(0, 0)).isEqualTo(SSDateUtil.toDate(LocalDate.of(2026, 2, 16)));
+        assertThat(model.getValueAt(0, 1)).isEqualTo("Edited");
     }
 
     @Test

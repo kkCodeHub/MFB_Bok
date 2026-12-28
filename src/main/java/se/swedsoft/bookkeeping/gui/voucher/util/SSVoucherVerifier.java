@@ -46,6 +46,13 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
 
     private boolean iReversedCorrection;
 
+    private boolean iReadOnly;
+
+    // The voucher before its description and date are changed, or null if not in that mode
+    private SSVoucher iOriginal;
+
+    private boolean iChanged;
+
     /**
      *
      * @param pComponents
@@ -93,6 +100,34 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
     }
 
     /**
+     * Sets if the voucher is only shown. It is then never valid for registration, and no error is given.
+     *
+     * @param pReadOnly true to only show the voucher
+     */
+    public void setReadOnly(boolean pReadOnly) {
+        iReadOnly = pReadOnly;
+    }
+
+    /**
+     * Verifies only the description and date, since the rows are locked. The voucher becomes valid when one of them
+     * is changed, and stays valid if the change is taken back so that the user can be told that nothing has changed.
+     *
+     * @param pOriginal the voucher before the change
+     */
+    public void setOriginal(SSVoucher pOriginal) {
+        iOriginal = pOriginal;
+        iChanged = false;
+    }
+
+    /**
+     * Tells that the user has started to change the description or date, see {@link #setOriginal(SSVoucher)}.
+     */
+    public void setChanged() {
+        iChanged = true;
+        update();
+    }
+
+    /**
      *
      * @param e
      */
@@ -123,12 +158,24 @@ public class SSVoucherVerifier  implements PropertyChangeListener, TableModelLis
     private boolean validate() {
         iError = null;
 
+        if (iReadOnly) {
+            return false;
+        }
+
+        if (iOriginal != null && !iVoucher.hasSameDescriptionAndDate(iOriginal)) {
+            iChanged = true;
+        }
+
         String description = iVoucher.getDescription();
 
         if (description == null || description.length() == 0) {
             // Verifikationen saknar beskrivning.
             iError = bundle.getString("voucherframe.error.1");
             return false;
+        }
+
+        if (iOriginal != null) {
+            return iChanged;
         }
 
         if (iVoucher.getRows().isEmpty()) {

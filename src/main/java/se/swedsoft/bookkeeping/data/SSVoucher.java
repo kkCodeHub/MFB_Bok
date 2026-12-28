@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 
 
 /**
@@ -25,6 +26,16 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
      */
     static final long serialVersionUID = 1L;
 
+    /**
+     * Max length of the descriptions, the same as the columns DESCRIPTION and EDITED_DESCRIPTION.
+     */
+    public static final int DESCRIPTION_MAX_LENGTH = 100;
+
+    /**
+     * Max length of the signatures, the same as the columns SIGNATURE and EDITED_SIGNATURE.
+     */
+    public static final int SIGNATURE_MAX_LENGTH = 20;
+
     private int iNumber;
 
     private LocalDate iDate;
@@ -35,9 +46,21 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
 
     private String iDescription;
 
+    private String iSignature;
+
     private SSVoucher iCorrects;
 
     private SSVoucher iCorrectedBy;
+
+    private String iEditedDescription;
+
+    private LocalDate iEditedDate;
+
+    private LocalDateTime iEditedRDate;
+
+    private String iEditedSignature;
+
+    private boolean iEdited;
 
     private List<SSVoucherRow> iVoucherRows;
 
@@ -91,8 +114,14 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
         iRDate = pVoucher.iRDate;
         iSeries = pVoucher.iSeries;
         iDescription = pVoucher.iDescription;
+        iSignature = pVoucher.iSignature;
         iCorrects = pVoucher.iCorrects;
         iCorrectedBy = pVoucher.iCorrectedBy;
+        iEditedDescription = pVoucher.iEditedDescription;
+        iEditedDate = pVoucher.iEditedDate;
+        iEditedRDate = pVoucher.iEditedRDate;
+        iEditedSignature = pVoucher.iEditedSignature;
+        iEdited = pVoucher.iEdited;
         iVoucherRows = new LinkedList<>();
 
         for (SSVoucherRow iVoucherRow : pVoucher.iVoucherRows) {
@@ -203,11 +232,158 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     }
 
     /**
+     * Sets the description. A text longer than {@link #DESCRIPTION_MAX_LENGTH} is shortened to that length.
      *
-     * @param description
+     * @param description the description, or null to clear it
      */
     public void setDescription(String description) {
-        iDescription = description;
+        iDescription = limitDescription(description);
+    }
+
+    private static String limitDescription(String description) {
+        return description == null || description.length() <= DESCRIPTION_MAX_LENGTH
+                ? description
+                : description.substring(0, DESCRIPTION_MAX_LENGTH);
+    }
+
+    /**
+     * Returns the signature, stored in the column SIGNATURE.
+     *
+     * @return the signature, or null if not set
+     */
+    public String getSignature() {
+        return iSignature;
+    }
+
+    /**
+     * Sets the signature, stored in the column SIGNATURE.
+     *
+     * @param signature the signature, at most 20 characters, or null to clear it
+     */
+    public void setSignature(String signature) {
+        iSignature = signature;
+    }
+
+    // //////////////////////////////////////////////////////////////////
+
+    /**
+     * Returns the edited description, stored in the column EDITED_DESCRIPTION.
+     *
+     * @return the description, or null if not set
+     */
+    public String getEditedDescription() {
+        return iEditedDescription;
+    }
+
+    /**
+     * Sets the edited description, stored in the column EDITED_DESCRIPTION. A text longer than
+     * {@link #DESCRIPTION_MAX_LENGTH} is shortened to that length.
+     *
+     * @param editedDescription the description, or null to clear it
+     */
+    public void setEditedDescription(String editedDescription) {
+        iEditedDescription = limitDescription(editedDescription);
+    }
+
+    /**
+     * Returns the edited voucher date, stored in the column EDITED_VDATE.
+     *
+     * @return the date, or null if not set
+     */
+    public LocalDate getEditedLocalDate() {
+        return iEditedDate;
+    }
+
+    /**
+     * Sets the edited voucher date, stored in the column EDITED_VDATE.
+     *
+     * @param editedDate the date, or null to clear it
+     */
+    public void setEditedLocalDate(LocalDate editedDate) {
+        iEditedDate = editedDate;
+    }
+
+    /**
+     * Returns the edited registration timestamp, stored in the column EDITED_RDATE.
+     *
+     * @return the timestamp, or null if not set
+     */
+    public LocalDateTime getEditedRDate() {
+        return iEditedRDate;
+    }
+
+    /**
+     * Sets the edited registration timestamp, stored in the column EDITED_RDATE.
+     *
+     * @param editedRDate the timestamp, or null to clear it
+     */
+    public void setEditedRDate(LocalDateTime editedRDate) {
+        iEditedRDate = editedRDate;
+    }
+
+    /**
+     * Returns the signature of the edit, stored in the column EDITED_SIGNATURE.
+     *
+     * @return the signature, or null if not set
+     */
+    public String getEditedSignature() {
+        return iEditedSignature;
+    }
+
+    /**
+     * Sets the signature of the edit, stored in the column EDITED_SIGNATURE.
+     *
+     * @param editedSignature the signature, at most 20 characters, or null to clear it
+     */
+    public void setEditedSignature(String editedSignature) {
+        iEditedSignature = editedSignature;
+    }
+
+    /**
+     * Returns if the voucher is marked as edited, stored in the column EDITED.
+     *
+     * @return true if the voucher is marked as edited
+     */
+    public boolean isEdited() {
+        return iEdited;
+    }
+
+    /**
+     * Sets if the voucher is marked as edited, stored in the column EDITED.
+     *
+     * @param edited true to mark the voucher as edited
+     */
+    public void setEdited(boolean edited) {
+        iEdited = edited;
+    }
+
+    /**
+     * Returns the description that applies now.
+     *
+     * @return the edited description if the voucher is marked as edited, otherwise the original one
+     */
+    public String getCurrentDescription() {
+        return iEdited ? iEditedDescription : iDescription;
+    }
+
+    /**
+     * Returns the voucher date that applies now.
+     *
+     * @return the edited date if the voucher is marked as edited, otherwise the original one
+     */
+    public LocalDate getCurrentLocalDate() {
+        return iEdited ? iEditedDate : iDate;
+    }
+
+    /**
+     * Returns if the description and date that apply now are the same as those of another voucher.
+     *
+     * @param voucher the voucher to compare with
+     * @return true if both the description and the date are the same
+     */
+    public boolean hasSameDescriptionAndDate(SSVoucher voucher) {
+        return Objects.equals(getCurrentDescription(), voucher.getCurrentDescription())
+                && Objects.equals(getCurrentLocalDate(), voucher.getCurrentLocalDate());
     }
 
     // //////////////////////////////////////////////////////////////////

@@ -110,7 +110,7 @@ class SSReversedCorrectionVoucherTest {
     @Test
     void reversedCorrectionCopiesOriginalWithReversedAndSignedRows() {
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);
-        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original, true);
+        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
 
         assertThat(correction.getLocalDate()).isEqualTo(VOUCHER_DATE);
         assertThat(correction.getSeries()).isEqualTo(SERIES);
@@ -128,8 +128,51 @@ class SSReversedCorrectionVoucherTest {
     }
 
     @Test
-    void correctionWithoutReversedAmountsStartsWithoutRows() {
-        assertThat(SSVoucherDialog.createCorrectionVoucher(original, false).getRows()).isEmpty();
+    void correctionOfEditedVoucherUsesEditedDescriptionAndDate() {
+        SSVoucher changed = new SSVoucher(original);
+        changed.setDescription("Edited");
+        changed.setLocalDate(VOUCHER_DATE.plusMonths(1));
+        SSVoucherDialog.saveDescriptionAndDate(original, changed);
+
+        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
+        assertThat(correction.getLocalDate()).isEqualTo(VOUCHER_DATE.plusMonths(1));
+        assertThat(correction.getDescription()).contains("(Edited)");
+        assertThat(correction.isEdited()).isFalse();
+
+        SSVoucherDialog.saveCorrectionVoucher(original, correction);
+        SSVoucher storedOriginal = stored(original.getNumber());
+        assertThat(storedOriginal.isEdited()).isTrue();
+        assertThat(storedOriginal.getEditedDescription()).isEqualTo("Edited");
+        assertThat(storedOriginal.getCorrectedBy()).isEqualTo(correction);
+    }
+
+    @Test
+    void correctionDoesNotInheritSignatureOrEditedFields() {
+        original.setSignature("AB");
+        original.setEditedDescription("Edited");
+        original.setEditedLocalDate(VOUCHER_DATE);
+        original.setEditedRDate(LocalDateTime.of(2025, 2, 2, 8, 0));
+        original.setEditedSignature("CD");
+        original.setEdited(true);
+
+        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
+
+        assertThat(correction.getSignature()).isNull();
+        assertThat(correction.getEditedDescription()).isNull();
+        assertThat(correction.getEditedLocalDate()).isNull();
+        assertThat(correction.getEditedRDate()).isNull();
+        assertThat(correction.getEditedSignature()).isNull();
+        assertThat(correction.isEdited()).isFalse();
+    }
+
+    @Test
+    void correctionOfVoucherWithLongDescriptionCanBeSaved() throws Exception {
+        original.setDescription("x".repeat(SSVoucher.DESCRIPTION_MAX_LENGTH));
+        SSVoucherDialog.saveCorrectionVoucher(original, createPanel().getVoucher());
+
+        assertThat(stored(original.getNumber() + 1).getDescription())
+                .hasSize(SSVoucher.DESCRIPTION_MAX_LENGTH)
+                .endsWith("xxx");
     }
 
     @Test
@@ -209,7 +252,7 @@ class SSReversedCorrectionVoucherTest {
     }
 
     private SSVoucherPanel createPanel() throws Exception {
-        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original, true);
+        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
         SSVoucherPanel[] holder = new SSVoucherPanel[1];
         SwingUtilities.invokeAndWait(() -> {
             holder[0] = new SSVoucherPanel(null);
