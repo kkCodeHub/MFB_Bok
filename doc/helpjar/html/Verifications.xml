@@ -13,7 +13,27 @@
                   </note>
                   <inlinegraphic fileref="../images/header.png" width="18.522cm" depth="0.53cm"/> Bokföra</para>
                <para/>
-               <para>I MFB Bokföring kan du registrera verifikationer som du kan ändra i och skapa ändringsverifikationer för. Tryck på knappen "Ny verifikation" för att registrera en ny verifikation. För att ändra i en redan registrerad verifikation, markera önskad verifikation och tryck på knappen "Ändra verifikation" eller dubbelklicka på verifikationen. Du skapar en ändringsverifikation för en redan registrerad verifikation genom att markera önskad verifikation och trycka på knappen "Skapa ny ändringsverifikation", du kan då välja om du vill skapa den här ändringsverifikationen med omvända tecken eller som en tom verifikation. Om du skapar ändringsverifikationen med omvända tecken kan du givetvis ta bort, lägga till och ändra i konteringsrader. Du kan importera verifikationer från SIE filer via "Lägg till verifikationer från SIE fil", de importerade verifikationerna läggs till i verifikationslistan med unika nummer utan att ersätta eller ta bort några befintliga verifikationer. För att skriva ut en verifikationslista, markera önskade verifikationer och tryck på knappen "Skriv ut verifikationer", du kan givetvis skriva ut listan med alla verifikationer om du svarar nej på den fråga som dyker upp när du trycker på knappen.Följande fält finns i listan över verifikationer:VerifikationHär visas ett unikt nummer för varje registrerad verifikation enligt en obruten nummerserie som börjar med 1 för varje nytt bokföringsår.DatumHär visas datumet för den registrerade verifikationen.BeskrivningHär visas en text för att beskriva den affärshändelse som den underliggande verifikationen utgör.RättarFör de verifikationer som är ändringsverifikationer, visas här vilket verifikationsnummer den här ändringsverifikationen rättar. Tryck i rutan för att automatiskt komma till den verifikation som har blivit rättad.Rättad avOm en verifikation har blivit rättad av en ändringsverifikation, visas här vilket verifikationsnummer den här ändringsverifikationen har. Tryck i rutan för att automatiskt komma till den ändringsverifikation som rättar den här verifikationen.</para>
+               <para>I det här fönstret finns alla registrerade verifikationer för det öppna bokföringsåret. Här registrerar du nya verifikationer, visar dem som finns och rättar dem som har blivit fel. Tryck på knappen "Ny verifikation" för att registrera en ny verifikation.</para>
+               <para>För att visa en registrerad verifikation, markera den och tryck på knappen "Visa verifikation" eller dubbelklicka på den. Ingenting kan ändras i fönstret som öppnas.</para>
+               <para>För att ändra en registrerad verifikation, markera den och tryck på knappen "Skapa ny ändringsverifikation". Du kan då välja mellan att ändra beskrivning och datum på verifikationen, eller att rätta den med en ny verifikation som har omvända tecken. Läs mer under "Skapa ändringsverifikation".</para>
+               <para>Du kan importera verifikationer från SIE filer via "Lägg till verifikationer från SIE fil", de importerade verifikationerna läggs till i verifikationslistan med unika nummer utan att ersätta eller ta bort några befintliga verifikationer.</para>
+               <para>För att skriva ut en verifikationslista, markera önskade verifikationer och tryck på knappen "Skriv ut verifikationer", du kan givetvis skriva ut listan med alla verifikationer om du svarar nej på den fråga som dyker upp när du trycker på knappen.</para>
+               <para>Följande fält finns i listan över verifikationer:</para>
+               <para>Serie</para>
+               <para>Här visas vilken verifikatserie verifikationen är registrerad i.</para>
+               <para>Nummer</para>
+               <para>Här visas verifikationens nummer. Varje serie har en egen obruten nummerserie som börjar med 1 för varje nytt bokföringsår.</para>
+               <para>Datum</para>
+               <para>Här visas verifikationens datum. Har datumet ändrats visas det nya datumet.</para>
+               <para>Beskrivning</para>
+               <para>Här visas den text som beskriver affärshändelsen. Har beskrivningen ändrats visas den nya texten.</para>
+               <para>Omslutning</para>
+               <para>Här visas verifikationens totalbelopp, det vill säga summan av debet eller kredit, som alltid är lika stora.</para>
+               <para>Rättar</para>
+               <para>För en ändringsverifikation med omvända tecken visas här numret på den verifikation som den rättar. Tryck i rutan för att komma till den verifikationen.</para>
+               <para>Rättad av</para>
+               <para>Om verifikationen har rättats med omvända tecken visas här numret på ändringsverifikationen. Tryck i rutan för att komma till den.</para>
+               <para>Står verifikationens eget nummer i både "Rättar" och "Rättad av" har beskrivningen eller datumet ändrats utan att någon ny verifikation har skapats.</para>
                <para/>
                <para>Copyright 2006-2018 - Fribok.org</para>
             </entry>

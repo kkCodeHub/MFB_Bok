@@ -1,7 +1,7 @@
 <html>
 
 <head>
-<title>Ändra verifikationer</title>
+<title>Visa verifikation</title>
 <meta http-equiv="Content-Language" content="sv">
 <meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
 <link rel="stylesheet" href="style.css" type="text/css">
@@ -12,54 +12,44 @@
 
  <img src="../images/header.png" width="700" height="20" alt="Header">
 <BR>
-<SPAN CLASS="rubrik">Ändra verifikationer</SPAN><BR>
+<SPAN CLASS="rubrik">Visa verifikation</SPAN><BR>
 <hr>
-<SPAN CLASS="text">I det här formuläret kan du ändra i redan registrerade verifikationer. Du kan stryka över befintliga konteringsrader,
-lägga till konteringsrader och ta bort tillagda rader när du ändrar i en redan registrerad verifikation. Du kan således inte ändra belopp och kontonummer
-i redan registrerade konteringsrader eller ta bort befintliga konteringsrader. Det här för att man skall kunna se vilka befintliga konteringsrader 
-som har blivit ändrade.<BR><BR> När du skall stryka över en konteringsrad så markerar du önskad konteringsrad och trycker på knappen "Stryk över rad", du fyller
-sedan i din "Signatur" och ändringsdatumet fylls i automatiskt i kolumnen "Ändrad".
-<BR><BR>Du lägger till nya rader på precis samma sätt som när du registrerar nya verifikationer, men du fyller även i "Signatur" 
-och ändringsdatumet fylls i automatiskt. Du tar bort en tillagd rad genom att markera den och trycka på knappen "Radera rad".
-<BR><BR>När du är klara med era ändringar så trycker du på knappen "Registrera". Observera att era konteringsrader måste balansera i 
-kredit och debet kolumnerna, det vill säga differensen måste vara noll, för att du skall kunna registrera en verifikation.<BR><BR> Du kan flytta
-mellan konteringscellerna genom att använda "Tab" eller "Enter" på tangentbordet. Om du flyttar mellan konteringscellerna med "Enter" stannar tabbordningen efter
-kreditkolumnen och differensen fylls i automatiskt i debet eller kredit.<BR><BR>
-Följande fält finns när du skall ändra i en redan registrerad verifikation:</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Verifikation</SPAN><BR>
-<SPAN CLASS="text">Här visas ett unikt nummer för varje registrerad verifikation enligt en obruten nummerserie som börjar med 1 för 
-varje nytt bokföringsår och ökar med 1 för varje ny verifikation.</SPAN><BR><BR>
+<SPAN CLASS="text">I det här fönstret visas en registrerad verifikation. Du öppnar det genom att markera verifikationen i fönstret
+"Bokföra" och trycka på knappen "Visa verifikation", eller genom att dubbelklicka på verifikationen.
+<BR><BR>
+Ingenting kan ändras i fönstret. En registrerad verifikation ändras alltid med knappen "Skapa ny ändringsverifikation", så att det går att se
+vad som först bokfördes. Läs mer under "Skapa ändringsverifikation". Stäng fönstret med knappen "Avbryt".</SPAN><BR><BR>
+<SPAN CLASS="flik">Verifikation som inte är ändrad</SPAN><BR>
+<SPAN CLASS="text">Fönstret ser ut som när du skapar en ny verifikation, men alla fält och knappar utom "Avbryt" är låsta.</SPAN><BR><BR>
+<SPAN CLASS="flik">Verifikation som är ändrad</SPAN><BR>
+<SPAN CLASS="text">Under "Beskrivning" visas tre låsta rutor med det som gällde före ändringen, och tabellen har även kolumnerna "Ändrad"
+och "Signatur". Rutorna är tomma om varken beskrivningen eller datumet har ändrats.
+<BR><BR>
+Om verifikationen är ändrad med omvända tecken, eller själv är en ändringsverifikation, visas först meddelandet att verifikationen redan är
+ändrad. Den kan då inte ändras igen. Tryck på "OK" så visas verifikationen.</SPAN><BR><BR>
+<SPAN CLASS="text">Följande fält finns när du visar en verifikation:</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Verifikatserie och Nummer</SPAN><BR>
+<SPAN CLASS="text">Här visas den serie verifikationen är registrerad i och dess nummer i serien.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Registreringsdatum</SPAN><BR>
+<SPAN CLASS="text">Här visas den dag då verifikationen registrerades. Om beskrivningen eller datumet har ändrats utan omvända tecken visas i
+stället den dag då ändringen gjordes.</SPAN><BR><BR>
 <SPAN CLASS="undermeny">Datum</SPAN><BR>
-<SPAN CLASS="text">I det här fältet visas datumet för den affärshändelse som verifikationen avser.</SPAN><BR><BR>
+<SPAN CLASS="text">Här visas datumet för den affärshändelse som verifikationen avser. Har datumet ändrats visas det nya datumet.</SPAN><BR><BR>
 <SPAN CLASS="undermeny">Beskrivning</SPAN><BR>
-<SPAN CLASS="text">Här visas en text för att beskriva den affärshändelse som den underliggande verifikationen utgör.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Spara som konteringsmall</SPAN><BR>
-<SPAN CLASS="text">Checka i den här rutan för att spara din registrerade verifikation som en konteringsmall, de konteringsrader 
-ni har registrerat sparas utan belopp tillsammans med verifikationstexten.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Konto</SPAN><BR>
-<SPAN CLASS="text">Här skriver du in eller väljer ett kontonummer för konteringsraden.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Benämning</SPAN><BR>
-<SPAN CLASS="text">Här visas en text som beskriver kontot och mer specifikt anger vilka affärshändelser som skall bokföras på kontot.
-Beskrivningen hämtas från kontoplanen enligt valt kontonummer enligt ovan.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Debet</SPAN><BR>
-<SPAN CLASS="text">Här skriver du in ett monetärt belopp för framförvarande konto på konteringsraden.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Kredit</SPAN><BR>
-<SPAN CLASS="text">Här skriver du in ett monetärt belopp för framförvarande konto på konteringsraden.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Projekt</SPAN><BR>
-<SPAN CLASS="text">Här kan du välja eller skriva in ett projektnummer för att specificera intäkten eller kostnaden
-på ett visst projekt.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Resultatenhet</SPAN><BR>
-<SPAN CLASS="text">Här kan du välja eller skriva in ett resultatenhetsnummer för att specificera intäkten eller kostnaden
-på en viss resultatenhet.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Signatur</SPAN><BR>
-<SPAN CLASS="text">Här skriver du in din signatur om du gör en ändring i en verifikation, antingen att du stryker över eller 
-lägger till en rad i en redan registrerad verifikation.</SPAN><BR><BR>
-<SPAN CLASS="undermeny">Ändrad</SPAN><BR>
-<SPAN CLASS="text">Här anges datumet för ändringen automatiskt om du gör en ändring i en verifikation, antingen att du stryker över eller 
-lägger till en rad i en redan registrerad verifikation.</SPAN><BR>
+<SPAN CLASS="text">Här visas den text som beskriver affärshändelsen. Har beskrivningen ändrats visas den nya texten.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Tidigare beskrivning</SPAN><BR>
+<SPAN CLASS="text">Här visas beskrivningen före ändringen. Håll muspekaren över rutan för att se hela texten om den är lång.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Tidigare datum</SPAN><BR>
+<SPAN CLASS="text">Här visas datumet före ändringen.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Ändrad av</SPAN><BR>
+<SPAN CLASS="text">Här visas vem som ändrade beskrivningen eller datumet. Namnet är det som personen var inloggad med på datorn.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Konto, Benämning, Debet, Kredit, Projekt och Resultatenhet</SPAN><BR>
+<SPAN CLASS="text">Här visas verifikationens konteringsrader.</SPAN><BR><BR>
+<SPAN CLASS="undermeny">Ändrad och Signatur</SPAN><BR>
+<SPAN CLASS="text">I en ändringsverifikation med omvända tecken visas här när raderna skapades och vem som har signerat dem.</SPAN><BR>
 <SPAN CLASS="flik"></SPAN><BR>
 <hr>
-<SPAN CLASS="copyright">Copyright 2006-©-Fribok Bokföring</SPAN><BR> 
+<SPAN CLASS="copyright">Copyright 2006-©-Fribok Bokföring</SPAN><BR>
 </td></tr></table></body>
 
 </html>

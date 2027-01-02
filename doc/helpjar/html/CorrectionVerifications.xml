@@ -13,7 +13,47 @@
                   </note>
                   <inlinegraphic fileref="../images/header.png" width="18.522cm" depth="0.53cm"/> Skapa ändringsverifikation</para>
                <para/>
-               <para>I det här formuläret registrerar du nya ändringsverifikationer och du kan registrera ett obegränsat antal konteringsrader för varje ändringsverifikation.När du skall registrera nya ändringsverifikationer så är den beskrivande texten redan ifylld för att markera att den här ändringsverifikationen ändrar en annan verifikation. Du fyller sedan i eller väljer ett datum för ändringsverifikationen och slutligen skriver du in eller väljer kontonummer, projekt och resultatenhet samt fyller i belopp i debet eller kredit för varje konteringsrad.Om du vill ta bort en konteringsrad markerar du den här raden och trycker på knappen "Radera rad" eller på knappen "Del" på tangentbordet. När du har registrerat ändringsverifikationen trycker du slutligen på knappen "Registrera" och du kan registrera en ny verifikation. Observera att era konteringsrader måste balansera i kredit och debet kolumnerna, det vill säga differensen måste vara noll, för att du skall kunna registrera en ändringsverifikation.Du kan flytta mellan konteringscellerna genom att använda "Tab" eller "Enter" på tangentbordet. Om du flyttar mellan konteringscellerna med "Enter" stannar tabbordningen efter kreditkolumnen och differensen fylls i automatiskt i debet eller kredit.Följande fält finns när du skall registrera en ny ändringsverifikation:VerifikationHär visas ett unikt nummer för varje registrerad verifikation enligt en obruten nummerserie som börjar med 1 för varje nytt bokföringsår och ökar med 1 för varje ny verifikation.DatumI det här fältet väljer eller skriver du in ett datum för den affärshändelse som verifikationen avser. Du kan välja datum genom att trycka på "Kalendern" och däri välja månad, år och dag. Du kan även stega din upp och ner en dag med hjälp av "Pil upp" och "Pil ner" knapparna.BeskrivningHär skriver du in en text för att beskriva den affärshändelse som den underliggande verifikationen utgör.Spara som konteringsmallChecka i den här rutan för att spara din registrerade verifikation som en konteringsmall, de konteringsrader du har registrerat sparas utan belopp tillsammans med verifikationstexten.KontoHär skriver du in eller väljer ett kontonummer för konteringsraden.BenämningHär visas en text som beskriver kontot och mer specifikt anger vilka affärshändelser som skall bokföras på kontot. Beskrivningen hämtas från kontoplanen enligt valt kontonummer enligt ovan.DebetHär skriver du in ett monetärt belopp för framförvarande konto på konteringsraden.KreditHär skriver du in ett monetärt belopp för framförvarande konto på konteringsraden.ProjektHär kan du välja eller skriva in ett projektnummer för att specificera intäkten eller kostnaden på ett visst projekt.ResultatenhetHär kan du välja eller skriva in ett resultatenhetsnummer för att specificera intäkten eller kostnaden på en viss resultatenhet.</para>
+               <para>Här ändrar du en verifikation som redan är registrerad. Det som först bokfördes tas aldrig bort, så att det går att följa vad som har ändrats.</para>
+               <para>Markera verifikationen i fönstret "Bokföra" och tryck på knappen "Skapa ny ändringsverifikation". Du får då frågan "Kopiera verifikationen med omvända tecken?". Det du väljer där avgör vad som kan ändras.</para>
+               <para>Vilket val ska jag göra?</para>
+               <para>Beskrivningen eller datumet är fel: lämna rutan tom (utan omvända tecken).</para>
+               <para>Konto, belopp, projekt eller resultatenhet är fel, eller verifikationen ska inte finnas: kryssa i rutan (med omvända tecken). Registrera sedan en ny verifikation med rätt uppgifter om det behövs.</para>
+               <para>Datumet är fel och verifikationen har hamnat i fel period: kryssa i rutan (med omvända tecken) och registrera sedan en ny verifikation med rätt datum. Rapporter, saldon, utskrifter och export använder nämligen alltid det datum och den beskrivning som verifikationen först registrerades med. Det räcker därför inte att ändra datumet. Ändra det inte heller först, eftersom ändringsverifikationen då får det nya datumet och inte hamnar i samma period som den verifikation den rättar.</para>
+               <para>Ändra beskrivning och datum, utan omvända tecken</para>
+               <para>Ingen ny verifikation skapas. Verifikationen behåller sin serie, sitt nummer och sina konteringsrader.</para>
+               <para>1. Lämna rutan för omvända tecken tom och tryck på "OK".</para>
+               <para>2. Ändra "Beskrivning", "Datum" eller båda. Allt annat är låst. Datumet måste ligga i det öppna bokföringsåret.</para>
+               <para>3. Tryck på "Registrera". Knappen går att använda först när du har ändrat något.</para>
+               <para>Fönstret "Bokföra" visar sedan den nya beskrivningen och det nya datumet. Den tidigare beskrivningen, det tidigare datumet och vem som gjorde ändringen sparas och syns när du visar verifikationen.</para>
+               <para>Det här kan du bara göra en gång för varje verifikation. Därefter kan den bara ändras med omvända tecken, och rutan är då redan ikryssad och låst.</para>
+               <para>Rätta en verifikation, med omvända tecken</para>
+               <para>En ny verifikation skapas med samma konteringsrader, men debet och kredit har bytt plats. Tillsammans tar de två verifikationerna ut varandra.</para>
+               <para>1. Kryssa i rutan för omvända tecken och tryck på "OK".</para>
+               <para>2. Kontrollera raderna. Ändringsverifikationen har redan fått nästa nummer i samma serie, datum, beskrivning och rader. Bara kolumnen "Signatur" kan ändras. Den är ifylld med inloggningsnamnet på datorn, och alla rader måste ha en signatur.</para>
+               <para>3. Tryck på "Registrera".</para>
+               <para>4. Registrera en ny verifikation med rätt uppgifter om affärshändelsen fortfarande ska bokföras. Om "Återöppna fönstret efter registrering" är ikryssad öppnas fönstret "Ny verifikation" direkt.</para>
+               <para>Varken den rättade verifikationen eller ändringsverifikationen kan sedan ändras igen. Försöker du visas meddelandet att verifikationen redan är ändrad. Blev det fel registrerar du en ny verifikation.</para>
+               <para>Exempel</para>
+               <para>Verifikation A12 är registrerad med beskrivningen "Hyra" och datumet 2026-02-01.</para>
+               <para>Beskrivningen ändras: du väljer utan omvända tecken och skriver "Hyra februari". A12 visas nu som "Hyra februari". I kolumnerna "Rättar" och "Rättad av" står det egna numret, 12, eftersom verifikationen har ändrats utan att någon ny har skapats.</para>
+               <para>Beloppet visar sig vara fel: du väljer med omvända tecken. Då skapas till exempel A13 med beskrivningen "Ändrar verifikation A12 (Hyra februari)" och samma belopp på motsatt sida. För A12 står nu 13 under "Rättad av", och för A13 står 12 under "Rättar". Till sist registrerar du en ny verifikation, A14, med rätt belopp.</para>
+               <para>Följande fält finns i fönstret:</para>
+               <para>Verifikatserie och Nummer</para>
+               <para>Utan omvända tecken visas verifikationens egen serie och eget nummer. Med omvända tecken visas samma serie och nästa lediga nummer i den.</para>
+               <para>Registreringsdatum</para>
+               <para>Här visas dagens datum, det vill säga den dag då ändringen görs.</para>
+               <para>Datum</para>
+               <para>Utan omvända tecken kan datumet ändras. Med omvända tecken får ändringsverifikationen samma datum som den verifikation som rättas.</para>
+               <para>Beskrivning</para>
+               <para>Utan omvända tecken kan beskrivningen ändras. Med omvända tecken fylls den i automatiskt och anger vilken verifikation som rättas.</para>
+               <para>Tidigare beskrivning, Tidigare datum och Ändrad av</para>
+               <para>Visas bara med omvända tecken. Om beskrivningen eller datumet har ändrats tidigare visas här vad som gällde före den ändringen och vem som gjorde den. Annars är rutorna tomma. Uppgifterna följer med till ändringsverifikationen.</para>
+               <para>Konto, Benämning, Debet, Kredit, Projekt och Resultatenhet</para>
+               <para>Här visas konteringsraderna. De kan inte ändras.</para>
+               <para>Ändrad</para>
+               <para>Med omvända tecken fylls dagens datum i automatiskt på varje rad.</para>
+               <para>Signatur</para>
+               <para>Med omvända tecken anges här vem som har gjort ändringen. Alla rader måste ha en signatur.</para>
                <para/>
                <para>Copyright 2006-2018 - Fribok.org</para>
             </entry>

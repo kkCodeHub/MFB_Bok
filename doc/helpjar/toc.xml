@@ -266,7 +266,7 @@
     <tocitem image="Book Red 16 n p_png" target="BeginningBalance_html" text="Ingående balans"/>
     <tocitem image="Book Red 16 n p_png" target="Verifications_html" text="Bokföra">
       <tocitem target="CreateVerifications_html" text="Skapa verifikationer"/>
-      <tocitem target="ChangeVerifications_html" text="Ändra verifikationer"/>
+      <tocitem target="ChangeVerifications_html" text="Visa verifikation"/>
       <tocitem target="CorrectionVerifications_html" text="Skapa ändringsverifikation"/>
       <tocitem target="ExportVerExcel_html" text="Exportera verifikationer till Excel-fil"/>
       <tocitem target="ImportVerExcel_html" text="Importera verifikationer från Excel-fil"/>
