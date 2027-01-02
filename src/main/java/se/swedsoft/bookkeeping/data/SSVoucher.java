@@ -267,7 +267,8 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     // //////////////////////////////////////////////////////////////////
 
     /**
-     * Returns the edited description, stored in the column EDITED_DESCRIPTION.
+     * Returns the edited description, stored in the column EDITED_DESCRIPTION. In a correction voucher it is instead
+     * the previous description of the corrected voucher, see {@link #getPreviousDescription()}.
      *
      * @return the description, or null if not set
      */
@@ -286,7 +287,8 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     }
 
     /**
-     * Returns the edited voucher date, stored in the column EDITED_VDATE.
+     * Returns the edited voucher date, stored in the column EDITED_VDATE. In a correction voucher it is instead the
+     * previous date of the corrected voucher, see {@link #getPreviousLocalDate()}.
      *
      * @return the date, or null if not set
      */
@@ -340,7 +342,9 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     }
 
     /**
-     * Returns if the voucher is marked as edited, stored in the column EDITED.
+     * Returns if the voucher is marked as edited, stored in the column EDITED. Both a voucher that is corrected with
+     * reversed amounts and the correction voucher itself are marked, and neither of them can be changed again. A
+     * changed description and date do not mark the voucher, see {@link #hasEditedDescriptionAndDate()}.
      *
      * @return true if the voucher is marked as edited
      */
@@ -358,21 +362,57 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
     }
 
     /**
+     * Returns if the description and date have been changed after the voucher was registered. This is never the case
+     * for a correction voucher, where the edited columns hold the previous values of the corrected voucher.
+     *
+     * @return true if there is an edited description or date that applies to this voucher
+     */
+    public boolean hasEditedDescriptionAndDate() {
+        return !isCorrectionOfOther() && (iEditedDescription != null || iEditedDate != null);
+    }
+
+    /**
      * Returns the description that applies now.
      *
-     * @return the edited description if the voucher is marked as edited, otherwise the original one
+     * @return the edited description if the voucher has been changed, otherwise the original one
      */
     public String getCurrentDescription() {
-        return iEdited ? iEditedDescription : iDescription;
+        return iEditedDescription != null && !isCorrectionOfOther() ? iEditedDescription : iDescription;
     }
 
     /**
      * Returns the voucher date that applies now.
      *
-     * @return the edited date if the voucher is marked as edited, otherwise the original one
+     * @return the edited date if the voucher has been changed, otherwise the original one
      */
     public LocalDate getCurrentLocalDate() {
-        return iEdited ? iEditedDate : iDate;
+        return iEditedDate != null && !isCorrectionOfOther() ? iEditedDate : iDate;
+    }
+
+    /**
+     * Returns the description that applied before the description and date were changed. For a correction voucher it
+     * is the previous description of the corrected voucher.
+     *
+     * @return the previous description, or null if nothing has been changed
+     */
+    public String getPreviousDescription() {
+        if (isCorrectionOfOther()) {
+            return iEditedDescription;
+        }
+        return hasEditedDescriptionAndDate() ? iDescription : null;
+    }
+
+    /**
+     * Returns the voucher date that applied before the description and date were changed. For a correction voucher it
+     * is the previous date of the corrected voucher.
+     *
+     * @return the previous date, or null if nothing has been changed
+     */
+    public LocalDate getPreviousLocalDate() {
+        if (isCorrectionOfOther()) {
+            return iEditedDate;
+        }
+        return hasEditedDescriptionAndDate() ? iDate : null;
     }
 
     /**
@@ -418,6 +458,30 @@ public class SSVoucher implements Cloneable, SSTableSearchable {
      */
     public void setCorrectedBy(SSVoucher correctedBy) {
         iCorrectedBy = correctedBy;
+    }
+
+    /**
+     * Returns if the voucher is corrected by itself, which means that its description and date have been changed
+     * without creating a correction voucher. It can then only be changed with reversed amounts.
+     *
+     * @return true if the voucher corrects and is corrected by the same voucher
+     */
+    public boolean isCorrectedByItself() {
+        return iCorrects != null && iCorrectedBy != null && iCorrects.hasSameSeriesAndNumber(iCorrectedBy);
+    }
+
+    /**
+     * Returns if the voucher is a correction voucher, which means that it corrects another voucher than itself.
+     *
+     * @return true if the voucher corrects another voucher
+     */
+    public boolean isCorrectionOfOther() {
+        return iCorrects != null && !iCorrects.hasSameSeriesAndNumber(this);
+    }
+
+    private boolean hasSameSeriesAndNumber(SSVoucher voucher) {
+        // The number is only unique within a series
+        return iNumber == voucher.iNumber && Objects.equals(iSeries, voucher.iSeries);
     }
 
     // //////////////////////////////////////////////////////////////////

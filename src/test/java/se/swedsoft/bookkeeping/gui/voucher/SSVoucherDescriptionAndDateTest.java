@@ -115,6 +115,54 @@ class SSVoucherDescriptionAndDateTest {
         assertThat(panel.getDate().isEnabled()).isTrue();
         assertRowsAreLocked(panel);
         assertThat(okButton(panel).isEnabled()).isFalse();
+        assertRegistrationControlsAreVisible(panel);
+    }
+
+    @Test
+    void newVoucherHasClearedAndEnabledTemplateChoice() throws Exception {
+        SSVoucherPanel[] holder = new SSVoucherPanel[1];
+        SwingUtilities.invokeAndWait(() -> {
+            holder[0] = new SSVoucherPanel(null);
+            holder[0].setNewVoucher();
+        });
+        JCheckBox storeAsTemplate = getField(holder[0], "iStoreAsTemplate", JCheckBox.class);
+        assertRegistrationControlsAreVisible(holder[0]);
+
+        SwingUtilities.invokeAndWait(() -> {
+            // As when a template has been used for the voucher that was registered
+            storeAsTemplate.setSelected(true);
+            storeAsTemplate.setEnabled(false);
+            holder[0].setNewVoucher();
+        });
+        assertThat(storeAsTemplate.isSelected()).isFalse();
+        assertThat(storeAsTemplate.isEnabled()).isTrue();
+    }
+
+    @Test
+    void unchangedVoucherIsShownLikeNewVoucherWithEverythingLocked() throws Exception {
+        SSVoucherPanel[] holder = new SSVoucherPanel[2];
+        SwingUtilities.invokeAndWait(() -> {
+            holder[0] = new SSVoucherPanel(null);
+            holder[0].setReadOnlyVoucher(original);
+            holder[1] = new SSVoucherPanel(null);
+            holder[1].setNewVoucher();
+        });
+        SSVoucherPanel panel = holder[0];
+
+        assertRegistrationControlsAreVisible(panel);
+        assertThat(getField(panel, "iTable", JTable.class).getColumnCount())
+                .isEqualTo(getField(holder[1], "iTable", JTable.class).getColumnCount());
+        assertThat(getField(panel, "iNumber", JFormattedTextField.class).getValue()).isEqualTo(original.getNumber());
+        assertThat(descriptionField(panel).getText()).isEqualTo("Cash sale");
+        assertThat(panel.getDate().getLocalDate()).isEqualTo(VOUCHER_DATE);
+        assertThat(getField(panel, "iRegistrationDate", JTextField.class).getText())
+                .isEqualTo(REGISTERED.toLocalDate().toString());
+        assertThat(descriptionField(panel).isEditable()).isFalse();
+        assertThat(descriptionField(panel).isFocusable()).isFalse();
+        assertThat(panel.getDate().isEnabled()).isFalse();
+        assertRowsAreLocked(panel);
+        assertThat(okButton(panel).isEnabled()).isFalse();
+        assertThat(getField(panel, "iCancelButton", JComponent.class).isEnabled()).isTrue();
     }
 
     @Test
@@ -171,6 +219,7 @@ class SSVoucherDescriptionAndDateTest {
     void changeIsSavedInEditedColumnsAndOriginalValuesAreKept() throws Exception {
         SSVoucherPanel panel = createEditingPanel();
         SwingUtilities.invokeAndWait(() -> descriptionField(panel).setText("Changed"));
+        int voucherCount = Repositories.vouchers().findByYear(year).size();
 
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);
         SSVoucherDialog.saveDescriptionAndDate(stored(original.getNumber()), panel.getVoucher());
@@ -178,7 +227,7 @@ class SSVoucherDescriptionAndDateTest {
 
         SSVoucher saved = stored(original.getNumber());
         String user = System.getProperty("user.name");
-        assertThat(saved.isEdited()).isTrue();
+        assertThat(saved.isEdited()).isFalse();
         assertThat(saved.getEditedDescription()).isEqualTo("Changed");
         assertThat(saved.getEditedLocalDate()).isEqualTo(VOUCHER_DATE);
         assertThat(saved.getEditedRDate()).isBetween(before, after);
@@ -187,7 +236,34 @@ class SSVoucherDescriptionAndDateTest {
         assertThat(saved.getLocalDate()).isEqualTo(VOUCHER_DATE);
         assertThat(saved.getRDate()).isEqualTo(REGISTERED);
         assertThat(saved.getRows()).extracting(SSVoucherRow::getAccountNr).containsExactly(1910, 3010);
-        assertThat(saved.getCorrectedBy()).isNull();
+        assertThat(saved.getCorrects()).isEqualTo(saved);
+        assertThat(saved.getCorrectedBy()).isEqualTo(saved);
+        assertThat(saved.isCorrectedByItself()).isTrue();
+        assertThat(Repositories.vouchers().findByYear(year)).hasSize(voucherCount);
+    }
+
+    @Test
+    void changedVoucherCanBeDeleted() {
+        SSVoucherDialog.saveDescriptionAndDate(original, new SSVoucher(original));
+
+        Repositories.vouchers().delete(stored(original.getNumber()));
+
+        assertThat(Repositories.vouchers().findBySeriesAndNumber(year, SERIES, original.getNumber())).isEmpty();
+    }
+
+    @Test
+    void editingStartsFromDescriptionAndDateThatApplyNow() throws Exception {
+        original.setEditedDescription("Changed");
+        original.setEditedLocalDate(NEW_DATE);
+
+        SSVoucherPanel panel = createEditingPanel();
+        assertThat(descriptionField(panel).getText()).isEqualTo("Changed");
+        assertThat(panel.getDate().getLocalDate()).isEqualTo(NEW_DATE);
+        assertThat(okButton(panel).isEnabled()).isFalse();
+
+        SwingUtilities.invokeAndWait(() -> descriptionField(panel).setText("Changed again"));
+        assertThat(okButton(panel).isEnabled()).isTrue();
+        assertThat(panel.getVoucher().hasSameDescriptionAndDate(original)).isFalse();
     }
 
     @Test
@@ -228,6 +304,25 @@ class SSVoucherDescriptionAndDateTest {
         assertRowsAreLocked(panel);
         assertThat(okButton(panel).isEnabled()).isFalse();
         assertThat(getField(panel, "iCancelButton", JComponent.class).isEnabled()).isTrue();
+        assertPreviousValues(panel, "Cash sale", VOUCHER_DATE.toString(), edited.getEditedSignature());
+    }
+
+    private static void assertRegistrationControlsAreVisible(SSVoucherPanel panel) throws Exception {
+        assertThat(getField(panel, "iStoreAsTemplate", JComponent.class).isVisible()).isTrue();
+        assertThat(getField(panel, "iDeleteRowButton", JComponent.class).isVisible()).isTrue();
+        assertThat(getField(panel, "iMarkRowButton", JComponent.class).isVisible()).isFalse();
+        assertThat(getField(panel, "iPreviousPanel", JComponent.class).isVisible()).isFalse();
+    }
+
+    private static void assertPreviousValues(SSVoucherPanel panel, String description, String date, String signature)
+            throws Exception {
+        assertThat(getField(panel, "iPreviousPanel", JComponent.class).isVisible()).isTrue();
+        assertThat(getField(panel, "iPreviousDescription", JTextField.class).getText()).isEqualTo(description);
+        assertThat(getField(panel, "iPreviousDate", JTextField.class).getText()).isEqualTo(date);
+        assertThat(getField(panel, "iPreviousSignature", JTextField.class).getText()).isEqualTo(signature);
+        for (String name : new String[] {"iStoreAsTemplate", "iDeleteRowButton", "iMarkRowButton"}) {
+            assertThat(getField(panel, name, JComponent.class).isVisible()).as(name).isFalse();
+        }
     }
 
     private static void assertRowsAreLocked(SSVoucherPanel panel) throws Exception {

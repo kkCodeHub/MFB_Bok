@@ -38,12 +38,11 @@ class SSVoucherTableModelTest {
     }
 
     @Test
-    void editedDescriptionAndDateAreShownOnlyWhenVoucherIsEdited() {
+    void editedDescriptionAndDateAreShownWhenTheyExist() {
         SSVoucher voucher = new SSVoucher(10);
         voucher.setDescription("Original");
         voucher.setLocalDate(LocalDate.of(2026, 1, 15));
-        voucher.setEditedDescription("Edited");
-        voucher.setEditedLocalDate(LocalDate.of(2026, 2, 16));
+        voucher.setEdited(true);
         SSVoucherTableModel model = new SSVoucherTableModel(List.of(voucher));
         model.addColumn(SSVoucherTableModel.COLUMN_DATE);
         model.addColumn(SSVoucherTableModel.COLUMN_DESCRIPTION);
@@ -51,7 +50,9 @@ class SSVoucherTableModelTest {
         assertThat(model.getValueAt(0, 0)).isEqualTo(SSDateUtil.toDate(LocalDate.of(2026, 1, 15)));
         assertThat(model.getValueAt(0, 1)).isEqualTo("Original");
 
-        voucher.setEdited(true);
+        voucher.setEdited(false);
+        voucher.setEditedDescription("Edited");
+        voucher.setEditedLocalDate(LocalDate.of(2026, 2, 16));
 
         assertThat(model.getValueAt(0, 0)).isEqualTo(SSDateUtil.toDate(LocalDate.of(2026, 2, 16)));
         assertThat(model.getValueAt(0, 1)).isEqualTo("Edited");

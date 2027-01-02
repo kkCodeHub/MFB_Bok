@@ -110,7 +110,7 @@ public class SSVoucherFrame extends SSDefaultTableFrame {
 
         iToolBar.add(iButton);
 
-        // Ändra verifikation
+        // Visa verifikation
         // ***************************
         iButton = new SSButton("ICON_EDITITEM", "voucherframe.editbutton",
                 e -> {
@@ -123,7 +123,7 @@ public class SSVoucherFrame extends SSDefaultTableFrame {
                             iSelected = getVoucher(iSelected);
                         }
                         if (iSelected != null) {
-                            SSVoucherDialog.editDialog(getMainFrame(), iSelected, iModel);
+                            SSVoucherDialog.viewDialog(getMainFrame(), iSelected);
                         } else {
                             new SSErrorDialog(getMainFrame(), "voucherframe.vouchergone", iNumber);
                         }
@@ -335,7 +335,7 @@ public class SSVoucherFrame extends SSDefaultTableFrame {
                             return;
                         }
                         if (iSelected != null) {
-                            SSVoucherDialog.editDialog(getMainFrame(), iSelected, iModel);
+                            SSVoucherDialog.viewDialog(getMainFrame(), iSelected);
                         } else {
                             new SSErrorDialog(getMainFrame(), "voucherframe.vouchergone", iNumber);
                         }

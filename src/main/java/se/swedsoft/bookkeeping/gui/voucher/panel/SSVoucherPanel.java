@@ -42,6 +42,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.text.ParseException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -80,6 +81,14 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     protected SSDateChooser iDate;
 
     protected JTextField iRegistrationDate;
+
+    private JPanel iPreviousPanel;
+
+    private JTextField iPreviousDescription;
+
+    private JTextField iPreviousDate;
+
+    private JTextField iPreviousSignature;
 
     protected JButton iMarkRowButton;
 
@@ -434,6 +443,9 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
                     });
 
+        iPreviousPanel.setVisible(false);
+        iMarkRowButton.setVisible(false);
+
         iErrorLabel.setVisible(false);
         iErrorLabel.setForeground(Color.RED);
 
@@ -686,6 +698,36 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     }
 
     /**
+     * Shows a new empty voucher, with the choice to store it as a template cleared and available.
+     */
+    public void setNewVoucher() {
+        setVoucher(new SSVoucher(), false, false);
+        iStoreAsTemplate.setEnabled(true);
+    }
+
+    /**
+     * Shows the previous description and date of a voucher and who changed them. The fields are empty if they have not
+     * been changed. For a correction voucher the values are those of the voucher it corrects. The choice to store the
+     * voucher as a template and the button that deletes a row are hidden.
+     *
+     * @param pVoucher the voucher as it is stored, or a new correction voucher
+     */
+    private void showPreviousValues(SSVoucher pVoucher) {
+        LocalDate iDateBefore = pVoucher.getPreviousLocalDate();
+
+        iPreviousDescription.setText(pVoucher.getPreviousDescription());
+        iPreviousDescription.setCaretPosition(0);
+        // The field is too narrow for the longest descriptions
+        iPreviousDescription.setToolTipText(pVoucher.getPreviousDescription());
+        iPreviousDate.setText(iDateBefore == null ? "" : iDateBefore.toString());
+        iPreviousSignature.setText(pVoucher.getEditedSignature());
+
+        iPreviousPanel.setVisible(true);
+        iStoreAsTemplate.setVisible(false);
+        iDeleteRowButton.setVisible(false);
+    }
+
+    /**
      * Shows a new correction voucher that is a reversed copy of the voucher it corrects. Everything except the
      * signature of the rows is locked. Must be called at most once.
      *
@@ -702,6 +744,7 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
         iTable.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
 
         setVoucher(pVoucher, false, false);
+        showPreviousValues(pVoucher);
 
         lockDescriptionAndDate();
         iStoreAsTemplate.setEnabled(false);
@@ -710,14 +753,21 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
     }
 
     /**
-     * Shows a registered voucher where only the description and date can be changed. The panel works on a copy, so
-     * the given voucher is not changed. Must be called at most once.
+     * Shows a registered voucher where only the description and date can be changed, starting from those that apply
+     * now. The panel works on a copy, so the given voucher is not changed. Must be called at most once.
      *
      * @param pVoucher the registered voucher
      */
     public void setDescriptionAndDateEditing(SSVoucher pVoucher) {
+        SSVoucher iChanged = new SSVoucher(pVoucher);
+        iChanged.setDescription(pVoucher.getCurrentDescription());
+        iChanged.setLocalDate(pVoucher.getCurrentLocalDate());
+        // Otherwise an earlier change would hide the new values
+        iChanged.setEditedDescription(null);
+        iChanged.setEditedLocalDate(null);
+
         lockRows();
-        setVoucher(new SSVoucher(pVoucher), true, false);
+        setVoucher(iChanged, true, false);
         iRegistrationDate.setText(formatRegistrationDate(SSDateUtil.now()));
 
         iDescription.setTextOnly();
@@ -757,21 +807,27 @@ public class SSVoucherPanel implements TableModelListener, ListSelectionListener
 
     /**
      * Shows a registered voucher with the description and date that apply now, without letting anything be changed.
-     * Must be called at most once.
+     * An unchanged voucher is shown with the same fields and columns as a new one. For a changed voucher the previous
+     * values and the edited columns of the rows are shown too. Must be called at most once.
      *
      * @param pVoucher the registered voucher
      */
     public void setReadOnlyVoucher(SSVoucher pVoucher) {
+        boolean iChanged = pVoucher.isEdited() || pVoucher.hasEditedDescriptionAndDate();
         SSVoucher iShown = new SSVoucher(pVoucher);
         iShown.setDescription(pVoucher.getCurrentDescription());
         iShown.setLocalDate(pVoucher.getCurrentLocalDate());
-        if (pVoucher.isEdited()) {
+        if (pVoucher.hasEditedDescriptionAndDate()) {
             iShown.setRDate(pVoucher.getEditedRDate());
         }
 
         iVerifier.setReadOnly(true);
         lockRows();
-        setVoucher(iShown, true, false);
+        // The edited columns are only added when the voucher is not repopulated
+        setVoucher(iShown, true, !iChanged);
+        if (iChanged) {
+            showPreviousValues(pVoucher);
+        }
         lockDescriptionAndDate();
     }
 

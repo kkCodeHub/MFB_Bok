@@ -94,19 +94,75 @@ class SSVoucherTest {
     // ---- getCurrentDescription / getCurrentLocalDate ----
 
     @Test
-    void currentValuesAreEditedValuesOnlyWhenEdited() {
+    void currentValuesAreOriginalValuesWhenOnlyMarkedAsEdited() {
+        SSVoucher v = newVoucher(1);
+        v.setDescription("Original");
+        v.setEdited(true);
+
+        assertThat(v.hasEditedDescriptionAndDate()).isFalse();
+        assertThat(v.getCurrentDescription()).isEqualTo("Original");
+        assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(1970, 1, 1));
+    }
+
+    @Test
+    void currentValuesAreEditedValuesWhenTheyExist() {
         SSVoucher v = newVoucher(1);
         v.setDescription("Original");
         v.setEditedDescription("Edited");
         v.setEditedLocalDate(LocalDate.of(2024, 3, 11));
 
-        assertThat(v.getCurrentDescription()).isEqualTo("Original");
-        assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(1970, 1, 1));
-
-        v.setEdited(true);
-
+        assertThat(v.hasEditedDescriptionAndDate()).isTrue();
         assertThat(v.getCurrentDescription()).isEqualTo("Edited");
         assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(2024, 3, 11));
+    }
+
+    @Test
+    void currentValuesOfCorrectionAreItsOwnWhenEditedValuesExist() {
+        SSVoucher v = newVoucher(2);
+        v.setDescription("Correction");
+        v.setEditedDescription("Previous");
+        v.setEditedLocalDate(LocalDate.of(2024, 3, 11));
+        v.setCorrects(newVoucher(1));
+
+        assertThat(v.hasEditedDescriptionAndDate()).isFalse();
+        assertThat(v.getCurrentDescription()).isEqualTo("Correction");
+        assertThat(v.getCurrentLocalDate()).isEqualTo(LocalDate.of(1970, 1, 1));
+    }
+
+    // ---- getPreviousDescription / getPreviousLocalDate ----
+
+    @Test
+    void previousValuesAreMissingWhenNothingIsChanged() {
+        SSVoucher v = newVoucher(1);
+        v.setDescription("Original");
+        v.setEdited(true);
+
+        assertThat(v.getPreviousDescription()).isNull();
+        assertThat(v.getPreviousLocalDate()).isNull();
+    }
+
+    @Test
+    void previousValuesAreOriginalValuesWhenCorrectedByItself() {
+        SSVoucher v = newVoucher(1);
+        v.setDescription("Original");
+        v.setEditedDescription("Edited");
+        v.setEditedLocalDate(LocalDate.of(2024, 3, 11));
+        v.setCorrects(newVoucher(1));
+
+        assertThat(v.getPreviousDescription()).isEqualTo("Original");
+        assertThat(v.getPreviousLocalDate()).isEqualTo(LocalDate.of(1970, 1, 1));
+    }
+
+    @Test
+    void previousValuesOfCorrectionAreTheEditedValues() {
+        SSVoucher v = newVoucher(2);
+        v.setDescription("Correction");
+        v.setEditedDescription("Previous");
+        v.setEditedLocalDate(LocalDate.of(2024, 3, 11));
+        v.setCorrects(newVoucher(1));
+
+        assertThat(v.getPreviousDescription()).isEqualTo("Previous");
+        assertThat(v.getPreviousLocalDate()).isEqualTo(LocalDate.of(2024, 3, 11));
     }
 
     // ---- hasSameDescriptionAndDate ----
@@ -155,6 +211,47 @@ class SSVoucherTest {
         v.setCorrectedBy(correctedBy);
 
         assertThat(v.getCorrectedBy()).isSameAs(correctedBy);
+    }
+
+    // ---- isCorrectedByItself ----
+
+    @Test
+    void isCorrectedByItselfRequiresSameSeriesAndNumber() {
+        SSVoucher v = newVoucher(1);
+        assertThat(v.isCorrectedByItself()).isFalse();
+
+        v.setCorrects(v);
+        assertThat(v.isCorrectedByItself()).isFalse();
+
+        SSVoucher otherSeries = newVoucher(1);
+        otherSeries.setSeries("B");
+        v.setCorrectedBy(otherSeries);
+        assertThat(v.isCorrectedByItself()).isFalse();
+
+        v.setCorrectedBy(newVoucher(2));
+        assertThat(v.isCorrectedByItself()).isFalse();
+
+        v.setCorrectedBy(newVoucher(1));
+        assertThat(v.isCorrectedByItself()).isTrue();
+    }
+
+    // ---- isCorrectionOfOther ----
+
+    @Test
+    void isCorrectionOfOtherRequiresOtherSeriesOrNumber() {
+        SSVoucher v = newVoucher(1);
+        assertThat(v.isCorrectionOfOther()).isFalse();
+
+        v.setCorrects(newVoucher(1));
+        assertThat(v.isCorrectionOfOther()).isFalse();
+
+        v.setCorrects(newVoucher(2));
+        assertThat(v.isCorrectionOfOther()).isTrue();
+
+        SSVoucher otherSeries = newVoucher(1);
+        otherSeries.setSeries("B");
+        v.setCorrects(otherSeries);
+        assertThat(v.isCorrectionOfOther()).isTrue();
     }
 
     // ---- addVoucherRow(SSVoucherRow) ----

@@ -44,14 +44,14 @@ public class SSCopyReversedVoucherDialog extends SSDialog {
     }
 
     /**
-     * Shows the voucher to change. A voucher with edited description and date can only be changed with reversed
-     * amounts, so the choice is then locked.
+     * Shows the voucher to change, with the description that applies now. A voucher that is corrected by itself can
+     * only be changed with reversed amounts, so the choice is then locked.
      *
      * @param pVoucher the voucher to change
      */
     void setVoucher(SSVoucher pVoucher) {
         iVerificationName.setText(pVoucher.getCurrentDescription());
-        if (pVoucher.isEdited()) {
+        if (pVoucher.isCorrectedByItself()) {
             iCopyReverse.setSelected(true);
             iCopyReverse.setEnabled(false);
         }

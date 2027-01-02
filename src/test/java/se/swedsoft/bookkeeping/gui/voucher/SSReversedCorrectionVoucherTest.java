@@ -143,26 +143,66 @@ class SSReversedCorrectionVoucherTest {
         SSVoucher storedOriginal = stored(original.getNumber());
         assertThat(storedOriginal.isEdited()).isTrue();
         assertThat(storedOriginal.getEditedDescription()).isEqualTo("Edited");
+        assertThat(storedOriginal.getCorrects()).isEqualTo(storedOriginal);
         assertThat(storedOriginal.getCorrectedBy()).isEqualTo(correction);
+        SSVoucher storedCorrection = stored(correction.getNumber());
+        assertThat(storedCorrection.getCorrects()).isEqualTo(storedOriginal);
+        assertThat(storedCorrection.getCorrectedBy()).isNull();
     }
 
     @Test
-    void correctionDoesNotInheritSignatureOrEditedFields() {
+    void correctionGetsPreviousValuesOfEditedVoucher() {
         original.setSignature("AB");
         original.setEditedDescription("Edited");
-        original.setEditedLocalDate(VOUCHER_DATE);
+        original.setEditedLocalDate(VOUCHER_DATE.plusMonths(1));
         original.setEditedRDate(LocalDateTime.of(2025, 2, 2, 8, 0));
         original.setEditedSignature("CD");
-        original.setEdited(true);
 
         SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
 
+        assertThat(correction.getEditedDescription()).isEqualTo("Cash sale");
+        assertThat(correction.getEditedLocalDate()).isEqualTo(VOUCHER_DATE);
+        assertThat(correction.getEditedSignature()).isEqualTo("CD");
+        assertThat(correction.getEditedRDate()).isNull();
         assertThat(correction.getSignature()).isNull();
+        assertThat(correction.isEdited()).isFalse();
+    }
+
+    @Test
+    void correctionOfUnchangedVoucherHasNoEditedValues() {
+        SSVoucher correction = SSVoucherDialog.createCorrectionVoucher(original);
+
         assertThat(correction.getEditedDescription()).isNull();
         assertThat(correction.getEditedLocalDate()).isNull();
         assertThat(correction.getEditedRDate()).isNull();
         assertThat(correction.getEditedSignature()).isNull();
-        assertThat(correction.isEdited()).isFalse();
+    }
+
+    @Test
+    void savedCorrectionOfEditedVoucherShowsItsOwnAndThePreviousValues() throws Exception {
+        SSVoucher edited = new SSVoucher(original);
+        edited.setDescription("Edited");
+        edited.setLocalDate(VOUCHER_DATE.plusMonths(1));
+        SSVoucherDialog.saveDescriptionAndDate(original, edited);
+        SSVoucherDialog.saveCorrectionVoucher(original, createPanel().getVoucher());
+
+        SSVoucher saved = stored(original.getNumber() + 1);
+        assertThat(saved.getCurrentDescription()).isEqualTo(saved.getDescription()).contains("(Edited)");
+        assertThat(saved.getCurrentLocalDate()).isEqualTo(VOUCHER_DATE.plusMonths(1));
+
+        SSVoucherPanel[] holder = new SSVoucherPanel[1];
+        SwingUtilities.invokeAndWait(() -> {
+            holder[0] = new SSVoucherPanel(null);
+            holder[0].setReadOnlyVoucher(saved);
+        });
+        assertThat(holder[0].getVoucher().getDescription()).isEqualTo(saved.getDescription());
+        assertThat(getField(holder[0], "iRegistrationDate", JTextField.class).getText())
+                .isEqualTo(saved.getRDate().toLocalDate().toString());
+        assertThat(getField(holder[0], "iPreviousDescription", JTextField.class).getText()).isEqualTo("Cash sale");
+        assertThat(getField(holder[0], "iPreviousDate", JTextField.class).getText())
+                .isEqualTo(VOUCHER_DATE.toString());
+        assertThat(getField(holder[0], "iPreviousSignature", JTextField.class).getText())
+                .isEqualTo(original.getEditedSignature());
     }
 
     @Test
@@ -221,6 +261,29 @@ class SSReversedCorrectionVoucherTest {
     }
 
     @Test
+    void panelShowsPreviousValuesOfOriginalOnlyWhenItIsChanged() throws Exception {
+        SSVoucherPanel unchanged = createPanel();
+        assertThat(getField(unchanged, "iPreviousPanel", JComponent.class).isVisible()).isTrue();
+        assertThat(getField(unchanged, "iPreviousDescription", JTextField.class).getText()).isEmpty();
+        assertThat(getField(unchanged, "iPreviousDate", JTextField.class).getText()).isEmpty();
+        assertThat(getField(unchanged, "iPreviousSignature", JTextField.class).getText()).isEmpty();
+        for (String name : new String[] {"iStoreAsTemplate", "iDeleteRowButton", "iMarkRowButton"}) {
+            assertThat(getField(unchanged, name, JComponent.class).isVisible()).as(name).isFalse();
+        }
+
+        SSVoucher edited = new SSVoucher(original);
+        edited.setDescription("Edited");
+        edited.setLocalDate(VOUCHER_DATE.plusMonths(1));
+        SSVoucherDialog.saveDescriptionAndDate(original, edited);
+
+        SSVoucherPanel changed = createPanel();
+        assertThat(getField(changed, "iPreviousDescription", JTextField.class).getText()).isEqualTo("Cash sale");
+        assertThat(getField(changed, "iPreviousDate", JTextField.class).getText()).isEqualTo(VOUCHER_DATE.toString());
+        assertThat(getField(changed, "iPreviousSignature", JTextField.class).getText())
+                .isEqualTo(original.getEditedSignature());
+    }
+
+    @Test
     void missingSignatureOnAnyRowPreventsRegistration() throws Exception {
         SSVoucherPanel panel = createPanel();
         JTable table = getField(panel, "iTable", JTable.class);
@@ -249,6 +312,19 @@ class SSReversedCorrectionVoucherTest {
             assertThat(row.getEditedSignature()).isEqualTo(System.getProperty("user.name"));
         });
         assertThat(stored(original.getNumber()).getCorrectedBy()).isEqualTo(storedCorrection);
+    }
+
+    @Test
+    void savedCorrectionMarksBothVouchersAsEdited() throws Exception {
+        SSVoucherDialog.saveCorrectionVoucher(original, createPanel().getVoucher());
+
+        for (int number : new int[] {original.getNumber(), original.getNumber() + 1}) {
+            SSVoucher saved = stored(number);
+            assertThat(saved.isEdited()).as("voucher %d", number).isTrue();
+            assertThat(saved.hasEditedDescriptionAndDate()).as("voucher %d", number).isFalse();
+            assertThat(saved.getCurrentDescription()).isEqualTo(saved.getDescription());
+            assertThat(saved.getCurrentLocalDate()).isEqualTo(VOUCHER_DATE);
+        }
     }
 
     private SSVoucherPanel createPanel() throws Exception {

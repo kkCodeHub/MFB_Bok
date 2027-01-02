@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 class SSCopyReversedVoucherDialogTest {
 
     @Test
-    void reversedAmountsCanBeChosenForUneditedVoucher() throws Exception {
+    void reversedAmountsCanBeChosenForUnchangedVoucher() throws Exception {
         SSCopyReversedVoucherDialog dialog = createDialog(false);
 
         assertThat(getField(dialog, "iCopyReverse", JCheckBox.class).isEnabled()).isTrue();
@@ -26,7 +26,7 @@ class SSCopyReversedVoucherDialogTest {
     }
 
     @Test
-    void reversedAmountsAreForcedForEditedVoucher() throws Exception {
+    void reversedAmountsAreForcedForVoucherCorrectedByItself() throws Exception {
         SSCopyReversedVoucherDialog dialog = createDialog(true);
 
         assertThat(dialog.getCopyInverse()).isTrue();
@@ -34,12 +34,15 @@ class SSCopyReversedVoucherDialogTest {
         assertThat(getField(dialog, "iVerificationName", JTextField.class).getText()).isEqualTo("Edited");
     }
 
-    private static SSCopyReversedVoucherDialog createDialog(boolean edited) throws Exception {
+    private static SSCopyReversedVoucherDialog createDialog(boolean correctedByItself) throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless());
         SSVoucher voucher = new SSVoucher(1, true);
         voucher.setDescription("Original");
-        voucher.setEditedDescription("Edited");
-        voucher.setEdited(edited);
+        if (correctedByItself) {
+            voucher.setEditedDescription("Edited");
+            voucher.setCorrects(voucher);
+            voucher.setCorrectedBy(voucher);
+        }
 
         SSCopyReversedVoucherDialog[] holder = new SSCopyReversedVoucherDialog[1];
         SwingUtilities.invokeAndWait(() -> {
